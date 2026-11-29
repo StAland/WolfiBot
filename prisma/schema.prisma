@@ -1,0 +1,88 @@
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../generated/prisma"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model TwitchChannel {
+  id          String   @id @default(cuid())
+  twitchId    String   @unique
+  login       String   @unique
+  displayName String
+  createdAt   DateTime @default(now())
+
+  streams      Stream[]
+  achievements Achievement[]
+}
+
+model TwitchUser {
+  id          String   @id @default(cuid())
+  twitchId    String   @unique
+  username    String
+  displayName String
+  createdAt   DateTime @default(now())
+
+  chatActivities  ChatActivity[]
+  userAchievements UserAchievement[]
+}
+
+model Stream {
+  id        String    @id @default(cuid())
+  twitchId  String    @unique
+  title     String?
+  startedAt DateTime
+  endedAt   DateTime?
+  channelId String
+
+  channel       TwitchChannel @relation(fields: [channelId], references: [id])
+  chatActivities ChatActivity[]
+}
+
+model ChatActivity {
+  id                   String @id @default(cuid())
+  userId               String
+  streamId             String
+  messageCount         Int    @default(0)
+  estimatedWatchMinutes Int   @default(0)
+
+  user   TwitchUser @relation(fields: [userId], references: [id])
+  stream Stream     @relation(fields: [streamId], references: [id])
+
+  @@unique([userId, streamId])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  channelId   String
+  code        String
+  name        String
+  description String
+  type        String
+  target      Int
+  createdAt   DateTime @default(now())
+
+  channel         TwitchChannel    @relation(fields: [channelId], references: [id])
+  userAchievements UserAchievement[]
+
+  @@unique([channelId, code])
+}
+
+model UserAchievement {
+  id            String    @id @default(cuid())
+  userId        String
+  achievementId String
+  progress      Int       @default(0)
+  unlockedAt    DateTime?
+
+  user        TwitchUser  @relation(fields: [userId], references: [id])
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+
+  @@unique([userId, achievementId])
+}
