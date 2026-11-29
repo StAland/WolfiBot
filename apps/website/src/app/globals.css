@@ -1,26 +1,102 @@
+
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* =========================================
+   Farbthemen
+   ========================================= */
+
+/* Standard: Eiswolfth */
+:root,
+[data-theme="standard"] {
+  color-scheme: dark;
+
+  --background: #080e18;
+  --foreground: #e2e8f0;
+
+  --surface: #101b2b;
+  --surface-elevated: #17263a;
+
+  --muted: #94a3b8;
+  --border: rgba(125, 211, 252, 0.15);
+
+  --primary: #38bdf8;
+  --primary-foreground: #080e18;
+
+  --accent: #7dd3fc;
+  --success: #4ade80;
+
+  --focus: #7dd3fc;
 }
+
+/* Hoher Kontrast */
+[data-theme="high-contrast"] {
+  color-scheme: dark;
+
+  --background: #000000;
+  --foreground: #ffffff;
+
+  --surface: #111111;
+  --surface-elevated: #222222;
+
+  --muted: #ffffff;
+  --border: #ffffff;
+
+  --primary: #ffff00;
+  --primary-foreground: #000000;
+
+  --accent: #00ffff;
+  --success: #00ff00;
+
+  --focus: #ffff00;
+}
+
+/* =========================================
+   Tailwind-Farbzuordnung
+   ========================================= */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* =========================================
+   Globale Darstellung
+   ========================================= */
+
+html {
+  background: var(--background);
+  color: var(--foreground);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Deutlich sichtbarer Tastaturfokus */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Markierter Text */
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
 }

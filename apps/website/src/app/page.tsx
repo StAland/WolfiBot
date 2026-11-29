@@ -16,11 +16,15 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import Image from "next/image";
+import ThemeToggle from "@/components/ThemeToggle";
+
 const stats = [
   { label: "Achievements", value: "128", icon: Trophy },
   { label: "Community-Mitglieder", value: "342", icon: Users },
   { label: "Freigeschaltete Erfolge", value: "2.841", icon: Star },
 ];
+
 
 const achievements = [
   {
@@ -29,8 +33,6 @@ const achievements = [
     progress: 72,
     current: "72 / 100",
     icon: MessageCircle,
-    color: "text-sky-300",
-    background: "bg-sky-400/10",
   },
   {
     name: "Stammgast",
@@ -38,8 +40,6 @@ const achievements = [
     progress: 100,
     current: "25 / 25",
     icon: CalendarDays,
-    color: "text-emerald-300",
-    background: "bg-emerald-400/10",
   },
   {
     name: "Wolfis treue Seele",
@@ -47,8 +47,6 @@ const achievements = [
     progress: 45,
     current: "4,5 / 10 Tage",
     icon: Clock,
-    color: "text-violet-300",
-    background: "bg-violet-400/10",
   },
   {
     name: "Eiskalt erwischt",
@@ -56,8 +54,6 @@ const achievements = [
     progress: 60,
     current: "3 / 5",
     icon: Snowflake,
-    color: "text-cyan-300",
-    background: "bg-cyan-400/10",
   },
   {
     name: "Spieleberater",
@@ -65,16 +61,15 @@ const achievements = [
     progress: 20,
     current: "2 / 10",
     icon: Gamepad2,
-    color: "text-orange-300",
-    background: "bg-orange-400/10",
   },
 ];
+
 
 export default function Home() {
   return (
     <main
       id="top"
-      className="min-h-screen overflow-hidden bg-[#080e18] text-white"
+      className="min-h-screen overflow-hidden bg-background text-foreground"
     >
       {/* Background decoration */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -83,20 +78,26 @@ export default function Home() {
       </div>
 
       {/* Navigation */}
-      <header className="relative z-10 border-b border-sky-100/10 bg-[#0b1421]/90 backdrop-blur-xl">
+      <header className="relative z-10 border-b border-border bg-surface/90 text-foreground backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <a href="#top" className="flex items-center gap-3">
-            <div className="rounded-xl border border-sky-300/20 bg-sky-400/10 p-2.5">
-              <PawPrint size={25} className="text-sky-300" />
+            <div className="rounded-xl border border-border bg-primary/10 p-1.75">
+              <Image
+                src="/eiswolfth-logo.png"
+                alt="Eiswolfth Logo"
+                width={36}
+                height={36}
+                className="object-contain -translate-x-0.5 -translate-y-0.5"
+              />
             </div>
 
             <span className="text-xl font-bold tracking-tight">
-              Eiswolfths<span className="text-sky-300">Achievements</span>
+              Eiswolfths<span className="text-primary">Achievements</span>
             </span>
           </a>
 
-          <nav className="hidden items-center gap-8 text-sm text-slate-400 md:flex">
-            <a href="#top" className="font-semibold text-white">
+          <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
+            <a href="#top" className="font-semibold text-foreground">
               Dashboard
             </a>
             <a href="#achievements" className="transition hover:text-sky-300">
@@ -110,15 +111,19 @@ export default function Home() {
             </a>
           </nav>
 
-          <a
-            href="https://www.twitch.tv/eiswolfth"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-xl border border-sky-300/20 bg-sky-400/10 px-4 py-2.5 text-sm font-semibold text-sky-200 transition hover:bg-sky-400/20"
-          >
-            <span className="text-sm font-black">T</span>
-            <span className="hidden sm:inline">Zu Wolfi</span>
-          </a>
+          <div className="flex items-center gap-3">
+            <a
+              href="https://www.twitch.tv/eiswolfth"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-primary/20"
+            >
+              <span className="text-sm font-black">T</span>
+              <span className="hidden sm:inline">Zu Eiswolfth</span>
+            </a>
+
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -127,7 +132,7 @@ export default function Home() {
         {/* Hero */}
         <section
           id="community"
-          className="relative mb-14 overflow-hidden rounded-3xl border border-sky-300/15 bg-gradient-to-br from-[#14283b] via-[#101d30] to-[#111326] p-8 md:p-12"
+          className="relative mb-14 overflow-hidden rounded-3xl border border-border bg-surface p-8 md:p-12"
         >
           <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-sky-400/10 blur-3xl" />
           <div className="absolute bottom-0 right-1/4 h-40 w-40 rounded-full bg-cyan-400/5 blur-3xl" />
@@ -142,12 +147,12 @@ export default function Home() {
 
               <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-5xl lg:text-6xl">
                 Eiswolfths
-                <span className="block bg-gradient-to-r from-sky-300 to-cyan-200 bg-clip-text text-transparent">
+                <span className="block text-accent">
                   Achievement-System
                 </span>
               </h1>
 
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 md:text-lg">
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-foreground md:text-lg">
                 Sammle Erfolge, erreiche neue Meilensteine und werde
                 zur Legende im Rudel. Jeder Stream bietet neue
                 Möglichkeiten, deine Sammlung zu erweitern!
@@ -156,7 +161,7 @@ export default function Home() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   href="#achievements"
-                  className="flex items-center gap-2 rounded-xl bg-sky-400 px-5 py-3 font-bold text-slate-950 transition hover:bg-sky-300"
+                  className="flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground transition hover:opacity-80"
                 >
                   Erfolge entdecken
                   <ArrowRight size={18} />
@@ -166,7 +171,7 @@ export default function Home() {
                   href="https://www.twitch.tv/eiswolfth"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 font-semibold transition hover:bg-white/10"
+                  className="flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-5 py-3 font-semibold text-foreground transition hover:bg-surface"
                 >
                   <span className="text-sm font-black">T</span>
                   Eiswolfth auf Twitch
@@ -174,16 +179,20 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Mascot placeholder */}
+            {/* Mascot*/}
             <div className="relative mx-auto flex aspect-square w-full max-w-[280px] items-center justify-center">
               <div className="absolute inset-4 rounded-full border border-sky-300/10 bg-sky-300/5" />
               <div className="absolute inset-10 rounded-full border border-sky-300/10" />
 
-              <div className="relative flex h-48 w-48 flex-col items-center justify-center rounded-full border border-sky-300/20 bg-gradient-to-br from-sky-300/15 to-cyan-500/5 shadow-[0_0_80px_rgba(56,189,248,0.12)]">
-                <PawPrint size={76} strokeWidth={1.2} className="text-sky-200" />
-                <span className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-sky-200/70">
-                  Eiswolfth
-                </span>
+              <div className="relative flex h-56 w-56 -translate-x-3 -translate-y-1 items-center justify-center">
+                <Image
+                  src="/eiswolfth-mascot.png"
+                  alt="Eiswolfth Maskottchen"
+                  width={280}
+                  height={280}
+                  loading="eager"
+                  className="h-full w-full object-contain drop-shadow-[0_0_25px_rgba(56,189,248,0.2)]"
+                />
               </div>
 
               <Snowflake className="absolute right-4 top-8 text-sky-200/70" size={27} />
@@ -202,14 +211,14 @@ export default function Home() {
             return (
               <div
                 key={stat.label}
-                className="group rounded-2xl border border-sky-100/10 bg-[#101a29] p-6 transition hover:border-sky-300/30"
+                className="group rounded-2xl border border-border bg-surface p-6 text-foreground transition hover:border-primary"
               >
                 <div className="mb-4 flex items-center justify-between">
-                  <span className="text-sm text-slate-400">
+                  <span className="text-sm text-muted">
                     {stat.label}
                   </span>
                   <Icon
-                    className="text-sky-300 transition group-hover:scale-110"
+                    className="text-primary transition group-hover:scale-110"
                     size={23}
                   />
                 </div>
@@ -222,33 +231,34 @@ export default function Home() {
         </section>
 
         {/* Community highlight */}
-        <section className="mb-14 overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-r from-[#122b40] to-[#151a30] p-7 md:p-9">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-            <div>
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-sky-300">
-                <Crown size={18} />
-                DAS RUDEL WÄCHST
+          <section className="mb-14 overflow-hidden rounded-2xl border border-border bg-surface p-7 text-foreground md:p-9">
+            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary">
+                  <Crown size={18} />
+                  DAS RUDEL WÄCHST
+                </div>
+
+                <h2 className="text-2xl font-bold">
+                  Werde Teil der Legende!
+                </h2>
+
+                <p className="mt-2 max-w-xl text-muted">
+                  Schalte Achievements frei und sammle deine
+                  persönlichen Erinnerungen an Eiswolfths Streams.
+                </p>
               </div>
 
-              <h2 className="text-2xl font-bold">
-                Werde Teil der Legende!
-              </h2>
-
-              <p className="mt-2 max-w-xl text-slate-400">
-                Schalte Achievements frei und sammle deine
-                persönlichen Erinnerungen an Eiswolfths Streams.
-              </p>
+              <a
+                href="#achievements"
+                className="flex items-center gap-2 self-start rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground transition hover:opacity-80"
+              >
+                Erfolge entdecken
+                <ArrowRight size={18} />
+              </a>
             </div>
+          </section>
 
-            <a
-              href="#achievements"
-              className="flex items-center gap-2 self-start rounded-xl bg-sky-400 px-5 py-3 font-bold text-slate-950 transition hover:bg-sky-300"
-            >
-              Erfolge entdecken
-              <ArrowRight size={18} />
-            </a>
-          </div>
-        </section>
 
         {/* Achievements */}
         <section id="achievements" className="scroll-mt-8">
@@ -284,11 +294,11 @@ export default function Home() {
               return (
                 <article
                   key={achievement.name}
-                  className="group rounded-2xl border border-sky-100/10 bg-[#101a29] p-6 transition hover:-translate-y-0.5 hover:border-sky-300/30 hover:bg-[#142235]"
+                  className="group rounded-2xl border border-border bg-surface p-6 text-foreground transition hover:-translate-y-0.5 hover:border-primary hover:bg-surface-elevated"
                 >
                   <div className="flex items-start gap-4">
-                    <div className={`rounded-xl p-3 ${achievement.background}`}>
-                      <Icon className={achievement.color} size={26} />
+                    <div className="rounded-xl border border-primary/40 bg-primary/10 p-3">
+                      <Icon className="text-primary" size={26} />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -298,26 +308,26 @@ export default function Home() {
                         </h3>
 
                         {achievement.progress === 100 && (
-                          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+                          <span className="rounded-full border border-success/40 bg-success/10 px-3 py-1 text-xs font-medium text-success">
                             Freigeschaltet
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-1 text-sm text-slate-400">
+                      <p className="mt-1 text-sm text-muted">
                         {achievement.description}
                       </p>
 
-                      <div className="mt-5 flex justify-between text-xs text-slate-400">
+                      <div className="mt-5 flex justify-between text-sm text-muted">
                         <span>Fortschritt</span>
-                        <span className="font-medium text-slate-300">
+                        <span className="font-semibold text-foreground">
                           {achievement.current}
                         </span>
                       </div>
 
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/5">
+                      <div className="mt-2 h-3 overflow-hidden rounded-full border border-border bg-surface-elevated">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-500"
+                          className="h-full rounded-full bg-primary transition-all duration-500"
                           style={{ width: `${achievement.progress}%` }}
                         />
                       </div>
@@ -332,37 +342,37 @@ export default function Home() {
         {/* Leaderboard preview */}
         <section
           id="rangliste"
-          className="mt-14 rounded-2xl border border-sky-100/10 bg-[#101a29] p-7"
+          className="mt-14 rounded-2xl border border-border bg-surface p-7 text-foreground"
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-sky-300">
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-primary">
                 <Trophy size={16} />
                 Community
               </div>
               <h2 className="text-2xl font-bold">Dein Platz im Rudel</h2>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-muted">
                 Sammle Erfolge und arbeite dich in der Rangliste nach oben.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 rounded-xl border border-sky-300/10 bg-sky-300/5 px-4 py-3">
-              <Users className="text-sky-300" size={22} />
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-4 py-3">
+              <Users className="text-primary" size={22} />
               <div>
                 <p className="text-lg font-bold">342</p>
-                <p className="text-xs text-slate-400">Mitglieder im Rudel</p>
+                <p className="text-xs text-muted">Mitglieder im Rudel</p>
               </div>
             </div>
           </div>
         </section>
 
         {/* Footer */}
-        <footer className="mt-16 border-t border-sky-100/10 py-8 text-center text-sm text-slate-500">
-          <div className="mb-3 flex items-center justify-center gap-2 text-sky-300/70">
+        <footer className="mt-16 border-t border-border py-8 text-center text-sm text-muted">
+          <div className="mb-3 flex items-center justify-center gap-2 text-primary">
             <PawPrint size={17} />
-            <span className="font-semibold">Achievements</span>
+            <span className="font-semibold">Eiswolfths Achievements</span>
           </div>
-          Ein Projekt für Wolfi und seine Community.
+          Ein Projekt für Eiswolfth und seine Community.
         </footer>
       </div>
     </main>
