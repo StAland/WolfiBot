@@ -2,6 +2,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
+import ThemeToggle from "@/components/ThemeToggle";
 import {
   Trophy,
   Star,
@@ -135,24 +136,28 @@ const stats = [
 ];
 
   return (
-    <main className="min-h-screen bg-[#080e18] text-white">
+    <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-6 py-10">
 
-        {/* Zurück */}
-        <a
-          href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-sky-300"
-        >
-          <ArrowLeft size={16} />
-          Zurück zur Übersicht
-        </a>
+        {/* Navigation */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <a
+            href="/"
+            className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-primary"
+          >
+            <ArrowLeft size={16} />
+            Zurück zur Übersicht
+          </a>
+
+          <ThemeToggle />
+        </div>
 
         {/* Profilkopf */}
-        <section className="relative overflow-hidden rounded-3xl border border-sky-300/15 bg-gradient-to-br from-sky-400/10 via-[#101d30] to-[#0b1422] p-8">
-          <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-sky-400/10 blur-3xl" />
+        <section className="relative overflow-hidden rounded-3xl border border-border bg-surface p-8 text-foreground">
+          <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
 
           <div className="relative flex flex-col items-center gap-6 sm:flex-row">
-            <div className="rounded-full border-2 border-sky-300/40 bg-sky-400/10 p-1">
+            <div className="rounded-full border-2 border-primary/40 bg-primary/10 p-1">
               <Image
                 src="/eiswolfth-logo.png"
                 alt="Eiswolfth"
@@ -166,14 +171,14 @@ const stats = [
             <div className="text-center sm:text-left">
               <div className="mb-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <h1 className="text-3xl font-bold">{dbUser.displayName}</h1>
-                <span className="rounded-full border border-sky-300/20 bg-sky-400/10 px-3 py-1 text-xs font-semibold text-sky-200">
+                <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                   Community-Mitglied
                 </span>
               </div>
-              <p className="text-slate-400">
+              <p className="text-muted">
                 Willkommen im eigenen Rudel!
               </p>
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-muted">
                 Mitglied seit {dbUser.createdAt.toLocaleDateString("de-DE", {
                   month: "long",
                   year: "numeric",
@@ -185,17 +190,16 @@ const stats = [
 
         {/* Statistiken */}
         <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {
-          stats.map((stat) => {
+          {stats.map((stat) => {
             const Icon = stat.icon;
             return (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-sky-300/10 bg-[#101b2b] p-5"
+                className="rounded-2xl border border-border bg-surface p-5 text-foreground"
               >
-                <Icon className="mb-3 text-sky-300" size={22} />
+                <Icon className="mb-3 text-primary" size={22} />
                 <p className="text-2xl font-bold">{stat.value}</p>
-                <p className="mt-1 text-sm text-slate-400">{stat.label}</p>
+                <p className="mt-1 text-sm text-muted">{stat.label}</p>
               </div>
             );
           })}
@@ -228,16 +232,16 @@ const stats = [
                   key={achievement.id}
                   className={`rounded-2xl border p-5 ${
                     achievement.unlocked
-                      ? "border-sky-300/25 bg-sky-400/5"
-                      : "border-slate-700/60 bg-[#101b2b]"
+                      ? "border-success/50 bg-success/10"
+                      : "border-border bg-surface"
                   }`}
                 >
                   <div className="flex items-start gap-4">
                     <div
-                      className={`rounded-xl p-3 ${
+                      className={`rounded-xl border p-3 ${
                         achievement.unlocked
-                          ? "bg-sky-400/15 text-sky-300"
-                          : "bg-slate-700/40 text-slate-400"
+                          ? "border-success/40 bg-success/10 text-success"
+                          : "border-border bg-surface-elevated text-muted"
                       }`}
                     >
                       <Icon size={24} />
@@ -247,26 +251,26 @@ const stats = [
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="font-semibold">{achievement.name}</h3>
                         {achievement.unlocked ? (
-                          <Star className="shrink-0 text-sky-300" size={18} />
+                          <Star className="shrink-0 text-success" size={18} />
                         ) : (
-                          <Lock className="shrink-0 text-slate-500" size={16} />
+                          <Lock className="shrink-0 text-muted" size={16} />
                         )}
                       </div>
 
-                      <p className="mt-1 text-sm text-slate-400">
+                      <p className="mt-1 text-sm text-muted">
                         {achievement.description}
                       </p>
 
                       <div className="mt-4">
-                        <div className="mb-2 flex justify-between text-xs text-slate-400">
+                        <div className="mb-2 flex justify-between text-xs text-muted">
                           <span>
                             {achievement.progress} / {achievement.target}
                           </span>
                           <span>{percentage}%</span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-700/70">
+                        <div className="h-2 overflow-hidden rounded-full border border-border bg-surface-elevated">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300"
+                            className="h-full rounded-full bg-primary"
                             style={{ width: `${percentage}%` }}
                           />
                         </div>
@@ -280,12 +284,12 @@ const stats = [
         </section>
 
         {/* Seltene Erfolge */}
-        <section className="mt-12 rounded-2xl border border-sky-300/15 bg-gradient-to-r from-sky-400/10 to-transparent p-6">
+        <section className="mt-12 rounded-2xl border border-border bg-surface p-6 text-foreground">
           <div className="flex items-center gap-3">
-            <Crown className="text-sky-300" size={26} />
+            <Crown className="text-primary" size={26} />
             <div>
               <h2 className="font-bold">Besondere Erfolge</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-muted">
                 Hier werden später besonders seltene Achievements hervorgehoben.
               </p>
             </div>
@@ -306,7 +310,7 @@ export default function UserProfilePage({
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#080e18] p-10 text-white">
+        <main className="min-h-screen bg-background p-10 text-foreground">
           Profil wird geladen...
         </main>
       }
