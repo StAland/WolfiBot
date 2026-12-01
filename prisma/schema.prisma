@@ -20,18 +20,25 @@ model TwitchChannel {
   streams           Stream[]
   achievements      Achievement[]
   achievementGroups AchievementGroup[]
+  channelPointRedemptions ChannelPointRedemption[]
 }
 
+
 model TwitchUser {
-  id          String   @id @default(cuid())
-  twitchId    String   @unique
-  username    String
-  displayName String
-  createdAt   DateTime @default(now())
+  id               String    @id @default(cuid())
+  twitchId         String    @unique
+  username         String
+  displayName      String
+  followedAt       DateTime?
+  isSubscriber     Boolean   @default(false)
+  subscriptionTier String?
+  createdAt        DateTime  @default(now())
 
   chatActivities   ChatActivity[]
   userAchievements UserAchievement[]
+  channelPointRedemptions ChannelPointRedemption[]
 }
+
 
 model Stream {
   id        String    @id @default(cuid())
@@ -41,8 +48,10 @@ model Stream {
   endedAt   DateTime?
   channelId String
 
-  channel        TwitchChannel  @relation(fields: [channelId], references: [id])
-  chatActivities ChatActivity[]
+  channel          TwitchChannel       @relation(fields: [channelId], references: [id])
+  chatActivities   ChatActivity[]
+  categorySessions StreamCategorySession[]
+  channelPointRedemptions ChannelPointRedemption[]
 }
 
 model ChatActivity {
@@ -104,4 +113,38 @@ model AchievementGroup {
   achievements Achievement[]
 
   @@unique([channelId, code])
+}
+
+model StreamCategorySession {
+  id           String    @id @default(cuid())
+  streamId     String
+  categoryId   String?
+  categoryName String
+  startedAt    DateTime
+  endedAt      DateTime?
+
+  stream Stream @relation(fields: [streamId], references: [id])
+
+  @@index([streamId, startedAt])
+}
+
+model ChannelPointRedemption {
+  id              String   @id
+  userId          String
+  channelId       String
+  streamId        String?
+  rewardId        String
+  rewardTitle     String
+  cost            Int
+  status          String
+  redeemedAt      DateTime
+  createdAt       DateTime @default(now())
+
+  user    TwitchUser    @relation(fields: [userId], references: [id])
+  channel TwitchChannel @relation(fields: [channelId], references: [id])
+  stream  Stream?       @relation(fields: [streamId], references: [id])
+
+  @@index([userId])
+  @@index([channelId, redeemedAt])
+  @@index([streamId])
 }

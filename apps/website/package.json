@@ -1,12 +1,20 @@
+
 {
   "name": "website",
   "version": "0.1.0",
   "private": true,
+
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "import:steam": "node scripts/import-games.mjs",
+    "import:ea-play": "node scripts/import-ea-play.mjs",
+    "import:gamepass": "node scripts/import-gamepass.mjs",
+    "import:ea-ubisoft-amazon": "node scripts/import-ea-ubisoft-amazon.mjs",
+    "merge:games": "node scripts/merge-games.mjs",
+    "import:games": "npm run import:steam && npm run import:ea-play && npm run import:gamepass && npm run import:ea-ubisoft-amazon && npm run merge:games"
   },
   "dependencies": {
     "lucide-react": "^1.81.0",

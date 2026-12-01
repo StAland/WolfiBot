@@ -1,13 +1,6 @@
-
-"use client";
-
 import {
   Trophy,
-  MessageCircle,
-  CalendarDays,
-  Clock,
   Snowflake,
-  Gamepad2,
   Star,
   ArrowRight,
   Users,
@@ -18,54 +11,14 @@ import {
 
 import Image from "next/image";
 import ThemeToggle from "@/components/ThemeToggle";
-
-const stats = [
-  { label: "Achievements", value: "128", icon: Trophy },
-  { label: "Community-Mitglieder", value: "342", icon: Users },
-  { label: "Freigeschaltete Erfolge", value: "2.841", icon: Star },
-];
-
-
-const achievements = [
-  {
-    name: "Der Gesprächige",
-    description: "Schreibe 100 Nachrichten in einem Stream",
-    progress: 72,
-    current: "72 / 100",
-    icon: MessageCircle,
-  },
-  {
-    name: "Stammgast",
-    description: "Besuche 25 verschiedene Streams",
-    progress: 100,
-    current: "25 / 25",
-    icon: CalendarDays,
-  },
-  {
-    name: "Wolfis treue Seele",
-    description: "Erreiche 10 Tage Watchtime",
-    progress: 45,
-    current: "4,5 / 10 Tage",
-    icon: Clock,
-  },
-  {
-    name: "Eiskalt erwischt",
-    description: "Lasse Wolfi 5 Eiswürfel lutschen",
-    progress: 60,
-    current: "3 / 5",
-    icon: Snowflake,
-  },
-  {
-    name: "Spieleberater",
-    description: "Lasse Wolfi 10 verschiedene Spiele spielen",
-    progress: 20,
-    current: "2 / 10",
-    icon: Gamepad2,
-  },
-];
+import { Suspense } from "react";
+import DashboardStats, {
+  CommunityCount,
+} from "@/components/DashboardStats";
+import PopularAchievements from "@/components/PopularAchievements";
 
 
-export default function Home() {
+export default async function Home() {
   return (
     <main
       id="top"
@@ -100,13 +53,13 @@ export default function Home() {
             <a href="#top" className="font-semibold text-foreground">
               Dashboard
             </a>
-            <a href="#achievements" className="transition hover:text-sky-300">
+            <a href="#achievements" className="transition hover:text-primary">
               Achievements
             </a>
-            <a href="#rangliste" className="transition hover:text-sky-300">
+            <a href="#rangliste" className="transition hover:text-primary">
               Rangliste
             </a>
-            <a href="#community" className="transition hover:text-sky-300">
+            <a href="#community" className="transition hover:text-primary">
               Community
             </a>
           </nav>
@@ -140,7 +93,7 @@ export default function Home() {
           <div className="relative grid items-center gap-10 md:grid-cols-[1.4fr_0.8fr]">
 
             <div>
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-medium text-sky-200">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
                 <Sparkles size={16} />
                 Willkommen im Rudel
               </div>
@@ -160,14 +113,6 @@ export default function Home() {
 
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
-                  href="#achievements"
-                  className="flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground transition hover:opacity-80"
-                >
-                  Erfolge entdecken
-                  <ArrowRight size={18} />
-                </a>
-
-                <a
                   href="https://www.twitch.tv/eiswolfth"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -181,8 +126,8 @@ export default function Home() {
 
             {/* Mascot*/}
             <div className="relative mx-auto flex aspect-square w-full max-w-[280px] items-center justify-center">
-              <div className="absolute inset-4 rounded-full border border-sky-300/10 bg-sky-300/5" />
-              <div className="absolute inset-10 rounded-full border border-sky-300/10" />
+              <div className="absolute inset-4 rounded-full border border-primary/10 bg-primary/5" />
+              <div className="absolute inset-10 rounded-full border border-primary/10" />
 
               <div className="relative flex h-56 w-56 -translate-x-3 -translate-y-1 items-center justify-center">
                 <Image
@@ -195,40 +140,29 @@ export default function Home() {
                 />
               </div>
 
-              <Snowflake className="absolute right-4 top-8 text-sky-200/70" size={27} />
+              <Snowflake className="absolute right-4 top-8 text-primary/70" size={27} />
               <Sparkles className="absolute bottom-12 left-3 text-cyan-200/70" size={24} />
-              <Star className="absolute bottom-5 right-8 text-sky-200/50" size={20} />
+              <Star className="absolute bottom-5 right-8 text-primary/50" size={20} />
             </div>
 
           </div>
         </section>
 
         {/* Statistics */}
-        <section className="mb-14 grid gap-4 sm:grid-cols-3">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-
-            return (
-              <div
-                key={stat.label}
-                className="group rounded-2xl border border-border bg-surface p-6 text-foreground transition hover:border-primary"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-sm text-muted">
-                    {stat.label}
-                  </span>
-                  <Icon
-                    className="text-primary transition group-hover:scale-110"
-                    size={23}
-                  />
-                </div>
-                <p className="text-3xl font-bold tracking-tight">
-                  {stat.value}
-                </p>
-              </div>
-            );
-          })}
-        </section>
+        <Suspense
+          fallback={
+            <section className="mb-14 grid gap-4 sm:grid-cols-3">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="h-28 animate-pulse rounded-2xl border border-border bg-surface"
+                />
+              ))}
+            </section>
+          }
+        >
+          <DashboardStats />
+        </Suspense>
 
         {/* Community highlight */}
           <section className="mb-14 overflow-hidden rounded-2xl border border-border bg-surface p-7 text-foreground md:p-9">
@@ -259,84 +193,47 @@ export default function Home() {
             </div>
           </section>
 
-
         {/* Achievements */}
         <section id="achievements" className="scroll-mt-8">
           <div className="mb-6 flex items-end justify-between">
             <div>
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-sky-300">
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-primary">
                 <Snowflake size={16} />
-                Deine Möglichkeiten
+                Erfolge aus dem Rudel
               </div>
 
               <h2 className="text-2xl font-bold">
-                Beliebte Achievements
+                Besondere Errungenschaften
               </h2>
 
-              <p className="mt-2 text-sm text-slate-400">
-                Das kannst du im Rudel erreichen.
+              <p className="mt-2 text-sm text-muted">
+                Die höchsten freigeschalteten Achievements aus verschiedenen Gruppen.
               </p>
             </div>
 
             <a
               href="#achievements"
-              className="hidden items-center gap-2 text-sm font-medium text-sky-300 transition hover:text-sky-200 sm:flex"
+              className="hidden items-center gap-2 text-sm font-medium text-primary transition hover:text-primary sm:flex"
             >
               Alle anzeigen
               <ArrowRight size={16} />
             </a>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {achievements.map((achievement) => {
-              const Icon = achievement.icon;
-
-              return (
-                <article
-                  key={achievement.name}
-                  className="group rounded-2xl border border-border bg-surface p-6 text-foreground transition hover:-translate-y-0.5 hover:border-primary hover:bg-surface-elevated"
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="rounded-xl border border-primary/40 bg-primary/10 p-3">
-                      <Icon className="text-primary" size={26} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-bold">
-                          {achievement.name}
-                        </h3>
-
-                        {achievement.progress === 100 && (
-                          <span className="rounded-full border border-success/40 bg-success/10 px-3 py-1 text-xs font-medium text-success">
-                            Freigeschaltet
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-1 text-sm text-muted">
-                        {achievement.description}
-                      </p>
-
-                      <div className="mt-5 flex justify-between text-sm text-muted">
-                        <span>Fortschritt</span>
-                        <span className="font-semibold text-foreground">
-                          {achievement.current}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 h-3 overflow-hidden rounded-full border border-border bg-surface-elevated">
-                        <div
-                          className="h-full rounded-full bg-primary transition-all duration-500"
-                          style={{ width: `${achievement.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <Suspense
+            fallback={
+              <div className="grid gap-4 md:grid-cols-2">
+                {[1, 2, 3, 4].map((item) => (
+                  <div
+                    key={item}
+                    className="h-36 animate-pulse rounded-2xl border border-border bg-surface"
+                  />
+                ))}
+              </div>
+            }
+          >
+            <PopularAchievements />
+          </Suspense>
         </section>
 
         {/* Leaderboard preview */}
@@ -359,7 +256,9 @@ export default function Home() {
             <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-4 py-3">
               <Users className="text-primary" size={22} />
               <div>
-                <p className="text-lg font-bold">342</p>
+                <Suspense fallback={<p className="text-lg font-bold">...</p>}>
+                  <CommunityCount />
+                </Suspense>
                 <p className="text-xs text-muted">Mitglieder im Rudel</p>
               </div>
             </div>

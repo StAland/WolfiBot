@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
+import AchievementGroups from "./AchievementGroups";
 import {
   Trophy,
   Star,
@@ -20,7 +21,7 @@ async function UserProfileContent({
   params: Promise<{ username: string }>;
 }) {
 const { username } = await params;
-const normalizedUsername = decodeURIComponent(username).toLowerCase();
+const normalizedUsername = username.toLowerCase();
 
 // Benutzer aus PostgreSQL laden
 const dbUser = await prisma.twitchUser.findFirst({
@@ -71,22 +72,25 @@ if (!channel) {
   throw new Error("Der Twitch-Kanal wurde nicht gefunden.");
 }
 
-const achievements = channel.achievementGroups.flatMap((group) =>
-  group.achievements.map((achievement) => {
+const achievementGroups = channel.achievementGroups.map((group) => ({
+  id: group.id,
+  name: group.name,
+  description: group.description,
+  achievements: group.achievements.map((achievement) => {
     const userAchievement = achievement.userAchievements[0];
 
     return {
       id: achievement.id,
-      groupName: group.name,
       name: achievement.name,
       description: achievement.description,
       target: achievement.target,
       progress: userAchievement?.progress ?? 0,
-      unlocked: userAchievement?.unlockedAt !== null &&
+      unlocked:
+        userAchievement?.unlockedAt !== null &&
         userAchievement?.unlockedAt !== undefined,
     };
-  })
-);
+  }),
+}));
 
 const [chatStats, unlockedCount] = await Promise.all([
   prisma.chatActivity.aggregate({
@@ -108,8 +112,12 @@ const [chatStats, unlockedCount] = await Promise.all([
       unlockedAt: {
         not: null,
       },
+      achievement: {
+        channelId: channel.id,
+        isActive: true,
+      },
     },
-  }),
+  })
 ]);
 
 const stats = [
@@ -205,82 +213,25 @@ const stats = [
           })}
         </section>
 
-        {/* Achievements */}
+        {/* Achievement-Gruppen */}
         <section className="mt-12">
-          <div className="mb-6 flex items-center justify-between">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold">Achievements</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-muted">
                 Erfolge und persönliche Fortschritte
               </p>
             </div>
-            <div className="flex items-center gap-2 text-sm text-sky-300">
+
+            <div className="flex items-center gap-2 text-sm text-primary">
               <Trophy size={18} />
-              {achievements.filter((achievement) => achievement.unlocked).length} freigeschaltet
+              {achievementGroups
+                .flatMap((group) => group.achievements)
+                .filter((achievement) => achievement.unlocked).length} freigeschaltet
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {achievements.map((achievement) => {
-              const Icon = achievement.unlocked ? Star : Lock;
-              const percentage = Math.round(
-                (achievement.progress / achievement.target) * 100
-              );
-
-              return (
-                <div
-                  key={achievement.id}
-                  className={`rounded-2xl border p-5 ${
-                    achievement.unlocked
-                      ? "border-success/50 bg-success/10"
-                      : "border-border bg-surface"
-                  }`}
-                >
-                  <div className="flex items-start gap-4">
-                    <div
-                      className={`rounded-xl border p-3 ${
-                        achievement.unlocked
-                          ? "border-success/40 bg-success/10 text-success"
-                          : "border-border bg-surface-elevated text-muted"
-                      }`}
-                    >
-                      <Icon size={24} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-semibold">{achievement.name}</h3>
-                        {achievement.unlocked ? (
-                          <Star className="shrink-0 text-success" size={18} />
-                        ) : (
-                          <Lock className="shrink-0 text-muted" size={16} />
-                        )}
-                      </div>
-
-                      <p className="mt-1 text-sm text-muted">
-                        {achievement.description}
-                      </p>
-
-                      <div className="mt-4">
-                        <div className="mb-2 flex justify-between text-xs text-muted">
-                          <span>
-                            {achievement.progress} / {achievement.target}
-                          </span>
-                          <span>{percentage}%</span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full border border-border bg-surface-elevated">
-                          <div
-                            className="h-full rounded-full bg-primary"
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <AchievementGroups groups={achievementGroups} />
         </section>
 
         {/* Seltene Erfolge */}

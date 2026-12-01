@@ -1,4 +1,3 @@
-
 import { config } from "dotenv";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -19,14 +18,12 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-const adapter = new PrismaPg({
-  connectionString: databaseUrl,
-});
-
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    adapter,
+    adapter: new PrismaPg({
+      connectionString: databaseUrl,
+    }),
   });
 
 if (process.env.NODE_ENV !== "production") {

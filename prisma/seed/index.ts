@@ -28,17 +28,18 @@ const prisma = new PrismaClient({
 async function main() {
   const channel = await prisma.twitchChannel.upsert({
     where: {
-        login: "eiswolfth",
+      login: "eiswolfth",
     },
     update: {
-        displayName: "Eiswolfth",
+      twitchId: "81962804",
+      displayName: "Eiswolfth",
     },
     create: {
-        twitchId: "test-eiswolfth-channel-001",
-        login: "eiswolfth",
-        displayName: "Eiswolfth",
+      twitchId: "81962804",
+      login: "eiswolfth",
+      displayName: "Eiswolfth",
     },
-    });
+  });
 
   for (const groupData of achievementGroups) {
     const group = await prisma.achievementGroup.upsert({

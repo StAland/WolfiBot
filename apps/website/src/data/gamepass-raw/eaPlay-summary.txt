@@ -1,0 +1,678 @@
+MySims™
+ProductId: 9N74KFV7253H
+PackageFamilyName: ElectronicArtsMobile.MySims_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+MySims™ Kingdom
+ProductId: 9N8RS7CW8CGL
+PackageFamilyName: ElectronicArtsMobile.MySimsKingdom_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Plants vs. Zombies™: Replanted
+ProductId: 9PGSDFM3JD85
+PackageFamilyName: ElectronicArtsMobile.PVZReloaded_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+Battlefield™ 6
+ProductId: 9P2FF14JZLL3
+PackageFamilyName: 
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS FC™ 26 Xbox One
+ProductId: 9NK13T4QFPQW
+PackageFamilyName: ElectronicArtsMobile.EAFC26X1_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+EA SPORTS FC™ 26 Xbox Series X|S
+ProductId: 9P9FTXPKQ35P
+PackageFamilyName: ElectronicArtsMobile.EAFC26XSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+NHL 26 Xbox Series X|S
+ProductId: 9PC1KTWW5PB5
+PackageFamilyName: ElectronicArtsMobile.NHL26_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+F1® 25
+ProductId: 9NWPW7F19FS5
+PackageFamilyName: ElectronicArtsMobile.F125BaseGame_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS™ College Football 26
+ProductId: 9NLKS78C4F3Z
+PackageFamilyName: ElectronicArtsMobile.CollegeFootball26XSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS™ Madden NFL 26
+ProductId: 9NVD16NP4J8T
+PackageFamilyName: ElectronicArtsMobile.MaddenNFL26XSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Dragon Age™: The Veilguard
+ProductId: BSDX4FNNC0DK
+PackageFamilyName: ElectronicArtsMobile.DragonAge4_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS FC™ 25 Xbox One
+ProductId: 9N436FQM30HX
+PackageFamilyName: ElectronicArtsMobile.3899808877462_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+EA SPORTS FC™ 25 Xbox Series X|S
+ProductId: 9NNPSTWT06VM
+PackageFamilyName: ElectronicArtsMobile.EAFC25XSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Tales of Kenzera™: ZAU
+ProductId: 9NNNMBXFFG4W
+PackageFamilyName: ElectronicArtsMobile.ProjectOlorun_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+NHL 25 Xbox Series X|S
+ProductId: 9PB3GGBSG27C
+PackageFamilyName: ElectronicArtsMobile.319223B7AF137_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS™ College Football 25
+ProductId: 9NSDM7MBGG8L
+PackageFamilyName: ElectronicArtsMobile.CollegeFootball25Scarlett_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+F1® 24
+ProductId: 9PLVVTDHS1P0
+PackageFamilyName: ElectronicArtsMobile.597899BEA352E_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+Madden NFL 25 – Xbox Series X|S
+ProductId: 9N0FWWQ94X62
+PackageFamilyName: ElectronicArtsMobile.MaddenNFL25XSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Madden NFL 25 – Xbox One
+ProductId: 9NL9QN69HCL7
+PackageFamilyName: ElectronicArtsMobile.2261349D1FE11_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+STAR WARS Jedi: Survivor™ Xbox One
+ProductId: 9PLRP6PHV6XP
+PackageFamilyName: ElectronicArtsMobile.Applejack_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+UFC™ 5
+ProductId: 9NH8K4B707H0
+PackageFamilyName: ElectronicArtsMobile.UFC5_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS™ WRC
+ProductId: 9N9PDJ7Z8S2R
+PackageFamilyName: ElectronicArtsMobile.WRC2023_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Immortals of Aveum™
+ProductId: 9NSD4HTWM8HT
+PackageFamilyName: ElectronicArtsMobile.Artemisgame_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+STAR WARS Jedi: Survivor™
+ProductId: 9PGC82V0DXFS
+PackageFamilyName: ElectronicArtsMobile.ApplejackXBSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+EA SPORTS™ PGA TOUR™
+ProductId: 9P822XLW9PB8
+PackageFamilyName: ElectronicArtsMobile.TalladegaXSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Super Mega Baseball™ 4
+ProductId: 9N93V5M3TG4N
+PackageFamilyName: ElectronicArtsMobile.SuperMegaBaseball4_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+WILD HEARTS™ Standard Edition
+ProductId: 9NTFPTBXDDT3
+PackageFamilyName: ElectronicArtsMobile.B-Ohni_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Dead Space
+ProductId: 9NLB6V0GNC9P
+PackageFamilyName: ElectronicArtsMobile.BeyondXSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Need for Speed™ Unbound
+ProductId: 9PP837L3Q75D
+PackageFamilyName: ElectronicArtsMobile.ExcaliburGame_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Battlefield™ 2042 Xbox Series X|S
+ProductId: 9P0T51BDDWVT
+PackageFamilyName: ElectronicArtsMobile.KingstonXBSX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen9
+WindowsStore: false
+
+Battlefield™ 2042 Xbox One
+ProductId: 9PD5BFNZ4V7K
+PackageFamilyName: ElectronicArtsMobile.KingstonEA_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Die Sims™ 4 EA Play Edition
+ProductId: 9PLFD17M47K3
+PackageFamilyName: 
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+GRID Legends
+ProductId: 9NCT9L7NFHX7
+PackageFamilyName: ElectronicArtsMobile.GRIDLegends_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+Lost in Random™
+ProductId: 9NVRJS95FLM9
+PackageFamilyName: ElectronicArtsMobile.LostinRandom_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+Super Mega Baseball 3
+ProductId: 9NP6V9LFVJ87
+PackageFamilyName: MetalheadSoftwareInc.SuperMegaBaseball3_38nh3e7fkk334
+PublisherId: 54143930
+Console: ConsoleGen8
+WindowsStore: false
+
+Mass Effect™ Legendary Edition
+ProductId: 9PKWHT7G60WQ
+PackageFamilyName: ElectronicArtsMobile.DeLorean_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+It Takes Two – Digitale Version
+ProductId: 9NXVC0482QS5
+PackageFamilyName: 
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+DIRT 5
+ProductId: 9PJGM0T0827V
+PackageFamilyName: CodemastersSoftwareCompan.DiRT5_4cfye3zbe1gaw
+PublisherId: 54246790
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+DiRT Rally 2.0
+ProductId: BRPGP6H8P26F
+PackageFamilyName: CodemastersSoftwareCompan.DiRTRally2.0_4cfye3zbe1gaw
+PublisherId: 54246790
+Console: ConsoleGen8
+WindowsStore: false
+
+skate. (2007)
+ProductId: C3QWNCV55VLL
+PackageFamilyName: Xbox360BackwardCompatibil.Primaryskate.skate454108_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+UFC® 4
+ProductId: BPBV3PCB0X44
+PackageFamilyName: ElectronicArtsMobile.UFCX_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Need for Speed™ Hot Pursuit Remastered
+ProductId: 9NMBJQ0265ZK
+PackageFamilyName: ElectronicArtsMobile.NeedforSpeedHotPursuitRemaste_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Battlefield™ 1 Revolution
+ProductId: BPL68T0XK96W
+PackageFamilyName: 
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+STAR WARS™: Squadrons
+ProductId: BV9CWVQWNS4P
+PackageFamilyName: ElectronicArtsMobile.c341275a-b49d-4940-a531-46dbf_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+NHL™ 94 REWIND
+ProductId: 9PDGC1Z6ZHTP
+PackageFamilyName: ElectronicArtsMobile.NHL94Rewind_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+STAR WARS Jedi: Fallen Order™
+ProductId: C2CSDTSCBZ0C
+PackageFamilyName: ElectronicArtsMobile.StarWarsJediFallenOrder_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8, ConsoleGen9
+WindowsStore: false
+
+Need for Speed™ Heat
+ProductId: BRZZLBF5T245
+PackageFamilyName: ElectronicArtsMobile.9a05eeb4-7987-4d5c-93e8-04470_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Skate 3
+ProductId: BNKDKQXMXRR2
+PackageFamilyName: Xbox360BackwardCompatibil.PrimarySkate3Skate345410_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Titanfall™ 2
+ProductId: C0X2HNVH08FB
+PackageFamilyName: ElectronicArtsMobile.Titanfall2_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Battlefield™ V
+ProductId: BZ2N7TQ0XCF2
+PackageFamilyName: ElectronicArtsMobile.BattlefieldV_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Dragon Age™: Inquisition
+ProductId: C47GZZBMR5WG
+PackageFamilyName: ElectronicArtsMobile.66c66ced-4feb-43a1-88ff-8d47d_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+A Way Out
+ProductId: BWVBNCMF22ZK
+PackageFamilyName: ElectronicArtsMobile.AWayOut_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Peggle 2
+ProductId: BNCZHKWRZ7BR
+PackageFamilyName: ElectronicArtsMobile.Peggle2_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Crysis® 3
+ProductId: BNKKJL1VRR5P
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryCrysis3Crysis3454_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Crysis
+ProductId: BNN7BPDZ6GQB
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryCrysisCrysis45410_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Plants vs. Zombies™ Garden Warfare 2
+ProductId: BNRH7BRC1D02
+PackageFamilyName: ElectronicArtsMobile.PvZGardenWarfare2_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Battlefield 4
+ProductId: BP15SF17LH13
+PackageFamilyName: ElectronicArtsMobile.80781eed-bd03-4f68-b918-974a9_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Dead Space™ 3
+ProductId: BP73LMGB1DFD
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryDeadSpace3DeadSpa_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Mirror's Edge™
+ProductId: BP96WRTVD7C1
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryMirrorsEdgeMirror_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Feeding Frenzy 2
+ProductId: BQ192SFB694X
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryFeedingFrenzy2Fee_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Crysis 2
+ProductId: BQBTGDT4P54J
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryCrysis2Crysis2454_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+FIGHT NIGHT CHAMPION
+ProductId: BQG162F04T2L
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryFIGHTNIGHTCHAMPIO_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Burnout™ Paradise Remastered
+ProductId: BQMQ3K1BLV1T
+PackageFamilyName: ElectronicArtsMobile.BurnoutParadiseRemastered_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Pflanzen gegen Zombies
+ProductId: BR1D9CR82ZM8
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryPlantsvs.ZombiesP_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Bejeweled 3
+ProductId: BR7QJW8V9L2S
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryBejeweled3Bejewel_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Zuma's Revenge!
+ProductId: BR9MPWXFBCRC
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryZumasRevengeZumas_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Feeding Frenzy
+ProductId: BRBRQCVTJG2D
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryFeedingFrenzyFeed_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Dead Space (2008)
+ProductId: BRJLJ6RPLQTJ
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryDeadSpaceDeadSpac_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Battlefield 3™
+ProductId: BRN6BHDHB58J
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryBattlefield3Battl_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+STAR WARS™ Battlefront™
+ProductId: BRXTM276DLPR
+PackageFamilyName: ElectronicArtsMobile.ba0c99ba-b4ce-4ece-a3a6-d5f33_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Dragon Age: Origins
+ProductId: BS9SX4Q6XJRF
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryDragonAgeOriginsD_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Peggle
+ProductId: BSCCQL7DZ9KD
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryPegglePeggle58410_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Alice: Madness Returns
+ProductId: BSNZHRCKC13J
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryAliceMadnessRetur_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+BLACK™
+ProductId: BTCS0LP052HL
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryBLACKBLACK4541086_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Plants vs. Zombies Garden Warfare
+ProductId: BTJ0T8C04ZBV
+PackageFamilyName: ElectronicArtsMobile.PlantsvsZombiesGardenWarfare_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+BEJEWELED 2
+ProductId: BTXM0C9C3B1S
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryBejeweled2Bejewel_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+SSX
+ProductId: BWK0Q0RQMH7V
+PackageFamilyName: Xbox360BackwardCompatibil.PrimarySSXSSX4541096D454_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Need for Speed™
+ProductId: BXWJNW4170RM
+PackageFamilyName: ElectronicArtsMobile.NFS16_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Heavy Weapon
+ProductId: BZ910SG8ML8X
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryHeavyWeaponHeavyW_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Battlefield™ Hardline
+ProductId: BZKZFMQG2K2K
+PackageFamilyName: ElectronicArtsMobile.BattlefieldHardline_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Mass Effect™: Andromeda
+ProductId: BZPR04V49BMH
+PackageFamilyName: ElectronicArtsMobile.MassEffectAndromeda_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Fe
+ProductId: BZW2R4STVDNK
+PackageFamilyName: ElectronicArtsMobile.730461c0-68c8-4f3e-9299-412a5_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Mass Effect™ 3
+ProductId: C040H652PD98
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryMassEffect3MassEf_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+STAR WARS™ Battlefront™ II
+ProductId: C0GWTPD0S8S1
+PackageFamilyName: ElectronicArtsMobile.863b1bed-11f2-4ae4-b246-01dc4_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Dante's Inferno™
+ProductId: C0X6N5963CTW
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryDantesInfernoDant_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Mass Effect 2
+ProductId: C0Z1N477W100
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryMassEffect2MassEf_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Unravel
+ProductId: C11KKHB5H7QJ
+PackageFamilyName: ElectronicArtsMobile.Unravel_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Need for Speed™ Payback
+ProductId: C355T88BBX1S
+PackageFamilyName: ElectronicArtsMobile.NeedForSpeedPayback_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Need for Speed™ Rivals
+ProductId: C3VM0TMWNZ5M
+PackageFamilyName: ElectronicArtsMobile.NeedForSpeedRivals_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Sea of Solitude
+ProductId: C4060P46HH4D
+PackageFamilyName: ElectronicArtsMobile.SeaofSolitude_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Medal of Honor Airborne
+ProductId: C43H00X6KZRJ
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryMedalofHonorAirbo_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Mirror's Edge™ Catalyst
+ProductId: C48LBRJJCP2L
+PackageFamilyName: ElectronicArtsMobile.MirrorsEdgeCatalystmaingame_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Dragon Age™ 2
+ProductId: C4G76555T4QN
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryDragonAge2DragonA_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Dead Space™ Ignition
+ProductId: C4GQQJJSZSZJ
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryDeadSpaceIgnition_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Plants vs. Zombies™: Schlacht um Neighborville
+ProductId: C4HZC7LJG6PX
+PackageFamilyName: ElectronicArtsMobile.PvZBattleforNeighborville_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
+
+Zuma
+ProductId: C4SG06H48738
+PackageFamilyName: Xbox360BackwardCompatibil.PrimaryZumaZuma584107EF5_ksqcvrsvwz2jp
+PublisherId: 60628210
+Console: ConsoleGen8
+WindowsStore: false
+
+Unravel Two
+ProductId: C4VKLMG1HLZW
+PackageFamilyName: ElectronicArtsMobile.UnravelTwo_q5ha1ztykcgvj
+PublisherId: 10100990
+Console: ConsoleGen8
+WindowsStore: false
