@@ -3,6 +3,7 @@ import { ChatClient } from "@twurple/chat";
 import { authProvider } from "./auth.js";
 import { config } from "./config.js";
 import { prisma } from "./db.js";
+import { updateMessageAchievements } from "./achievements.js";
 
 export const chatClient = new ChatClient({
   authProvider,
@@ -88,6 +89,25 @@ chatClient.onMessage(async (channel, user, message, msg) => {
         messageCount: 1,
       },
     });
+
+    // Fortschritt aktualisieren und neue Achievements ermitteln
+    const newlyUnlocked = await updateMessageAchievements(twitchUser.id);
+
+    // Neue Achievements im Twitch-Chat ankündigen
+    for (const achievement of newlyUnlocked) {
+      if (!achievement.announceInTwitch) {
+        continue;
+      }
+
+      await chatClient.say(
+        channel,
+        `🐺 ${msg.userInfo.displayName} hat das Achievement "${achievement.name}" freigeschaltet! 🎉`,
+      );
+
+      console.log(
+        `Achievement freigeschaltet: ${user} - ${achievement.name}`,
+      );
+    }
 
     console.log(`Chat-Aktivität erfasst: ${user}`);
   } catch (error) {

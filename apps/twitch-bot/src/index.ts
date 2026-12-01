@@ -1,9 +1,16 @@
 
-import { initializeAuth } from "./auth.js";
+import {
+  initializeAuth,
+  initializeChannelAuth,
+} from "./auth.js";
 import { chatClient } from "./chat.js";
 import { config } from "./config.js";
 import { prisma } from "./db.js";
-import { getChannelStream } from "./api.js";
+import {
+  getChannelStream,
+  getChannelUser,
+} from "./api.js";
+import { startChannelPointEventSub } from "./eventsub.js";
 import {
   saveStream,
   syncStreamCategory,
@@ -45,23 +52,55 @@ async function main() {
     console.log("Twitch-Authentifizierung erfolgreich!");
     console.log(`Bot-Twitch-ID: ${userId}`);
 
-    const channel = await prisma.twitchChannel.findUnique({
+    // Twitch-Kanal über die Twitch-API ermitteln
+    const twitchChannel = await getChannelUser();
+
+    // Twitch-Kanal in Supabase anlegen oder aktualisieren
+    const channel = await prisma.twitchChannel.upsert({
       where: {
-        login: config.twitch.channel,
+        twitchId: twitchChannel.twitchId,
+      },
+      update: {
+        login: twitchChannel.login,
+        displayName: twitchChannel.displayName,
+      },
+      create: {
+        twitchId: twitchChannel.twitchId,
+        login: twitchChannel.login,
+        displayName: twitchChannel.displayName,
       },
     });
 
-    if (!channel) {
-      throw new Error(
-        `Twitch-Kanal ${config.twitch.channel} wurde nicht in der Datenbank gefunden.`,
-      );
-    }
-
     const channelId = channel.id;
 
-    console.log("Twitch-Kanal erfolgreich aus der Datenbank geladen!");
+    console.log("Twitch-Kanal erfolgreich in Supabase geladen!");
     console.log(`Kanal: ${channel.displayName}`);
     console.log(`Twitch-Kanal-ID: ${channel.twitchId}`);
+
+    // EventSub starten, wenn Eiswolfth seinen Kanal autorisiert hat
+    try {
+      const channelUserId = await initializeChannelAuth(channel.id);
+
+      if (channelUserId !== channel.twitchId) {
+        throw new Error(
+          "Der Twitch-Token gehört nicht zum konfigurierten Kanal Eiswolfth.",
+        );
+      }
+
+      await startChannelPointEventSub(channel.twitchId, userId);
+    } catch (error) {
+      console.error(
+        "EventSub für Kanalpunkte konnte nicht gestartet werden:",
+      );
+
+      if (error instanceof Error) {
+        console.error(error.message);
+      }
+
+      console.log(
+        "Die Stream- und Chatüberwachung wird trotzdem fortgesetzt.",
+      );
+    }
 
     let activeStream = await prisma.stream.findFirst({
       where: {

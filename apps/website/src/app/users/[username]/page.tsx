@@ -51,6 +51,7 @@ const channel = await prisma.twitchChannel.findUnique({
         achievements: {
           where: {
             isActive: true,
+            showOnProfile: true,
           },
           orderBy: {
             sortOrder: "asc",

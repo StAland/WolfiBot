@@ -7,6 +7,24 @@ export const apiClient = new ApiClient({
   authProvider,
 });
 
+export async function getChannelUser() {
+  const user = await apiClient.users.getUserByName(
+    config.twitch.channel,
+  );
+
+  if (!user) {
+    throw new Error(
+      `Twitch-Kanal ${config.twitch.channel} wurde nicht gefunden.`,
+    );
+  }
+
+  return {
+    twitchId: user.id,
+    login: user.name,
+    displayName: user.displayName,
+  };
+}
+
 export async function getChannelStream() {
   const streams = await apiClient.streams.getStreams({
     userName: config.twitch.channel,

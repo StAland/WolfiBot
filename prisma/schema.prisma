@@ -21,24 +21,24 @@ model TwitchChannel {
   achievements      Achievement[]
   achievementGroups AchievementGroup[]
   channelPointRedemptions ChannelPointRedemption[]
+  channelAuth TwitchChannelAuth?
 }
-
 
 model TwitchUser {
-  id               String    @id @default(cuid())
-  twitchId         String    @unique
-  username         String
-  displayName      String
-  followedAt       DateTime?
-  isSubscriber     Boolean   @default(false)
-  subscriptionTier String?
-  createdAt        DateTime  @default(now())
+  id                       String    @id @default(cuid())
+  twitchId                 String    @unique
+  username                 String
+  displayName              String
+  followedAt               DateTime?
+  isSubscriber             Boolean   @default(false)
+  subscriptionTier         String?
+  highestSharedWatchStreak Int       @default(0)
+  createdAt                DateTime  @default(now())
 
-  chatActivities   ChatActivity[]
-  userAchievements UserAchievement[]
-  channelPointRedemptions ChannelPointRedemption[]
+  chatActivities           ChatActivity[]
+  userAchievements         UserAchievement[]
+  channelPointRedemptions  ChannelPointRedemption[]
 }
-
 
 model Stream {
   id        String    @id @default(cuid())
@@ -79,6 +79,11 @@ model Achievement {
   groupId     String?
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
+
+  // Sichtbarkeit und Benachrichtigungen
+  showOnProfile    Boolean @default(true)
+  announceInTwitch Boolean @default(true)
+  announceInDiscord Boolean @default(true)
 
   channel          TwitchChannel     @relation(fields: [channelId], references: [id])
   userAchievements UserAchievement[]
@@ -147,4 +152,18 @@ model ChannelPointRedemption {
   @@index([userId])
   @@index([channelId, redeemedAt])
   @@index([streamId])
+}
+
+
+model TwitchChannelAuth {
+  id           String   @id @default(cuid())
+  channelId    String   @unique
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  scopes       String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  channel TwitchChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
 }
