@@ -15,11 +15,15 @@ type Filter = "all" | Platform;
 
 type GamesListProps = {
   games: Game[];
+  filter: Filter;
+  onFilterChange: (filter: Filter) => void;
 };
 
-export default function GamesList({ games }: GamesListProps) {
+export default function GamesList({
+  games,
+  filter,
+}: GamesListProps) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
 
   const filteredGames = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("de-DE");
@@ -36,82 +40,23 @@ export default function GamesList({ games }: GamesListProps) {
     });
   }, [games, search, filter]);
 
-  const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: "Alle Spiele" },
-    ...platformInfo
-      .filter((platform) =>
-        games.some((game) => game.platforms.includes(platform.id))
-      )
-      .map((platform) => ({
-        id: platform.id,
-        label: platform.label,
-      })),
-  ];
-
   return (
     <section>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Alle Spiele</h2>
-          <p className="mt-1 text-sm text-muted">
-            {filteredGames.length} von {games.length} Spielen
-          </p>
-        </div>
+      {/* Suche */}
+      <div className="relative mb-6 w-full sm:max-w-sm">
+        <Search
+          size={18}
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+        />
 
-        <div className="relative w-full sm:max-w-sm">
-          <Search
-            size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-          />
-
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Spiel suchen ..."
-            aria-label="Spiele durchsuchen"
-            className="w-full rounded-xl border border-border bg-surface-elevated py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Plattformfilter */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {filters.map((item) => {
-          const active = filter === item.id;
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setFilter(item.id)}
-              aria-pressed={active}
-              className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
-                active
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border bg-surface text-muted hover:border-primary/40 hover:text-foreground"
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Plattformlegende */}
-      <div className="mb-4 flex flex-wrap gap-4 text-sm text-muted">
-        {platformInfo.map((platform) => (
-          <div key={platform.id} className="flex items-center gap-2">
-            <Image
-              src={platform.logo}
-              alt={platform.label}
-              width={24}
-              height={24}
-              className="h-6 w-6 object-contain"
-            />
-            {platform.label}
-          </div>
-        ))}
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Spiel suchen ..."
+          aria-label="Spiele durchsuchen"
+          className="w-full rounded-xl border border-border bg-surface-elevated py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
+        />
       </div>
 
       {/* Spieleliste */}

@@ -1,8 +1,10 @@
 
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import SiteHeader from "@/components/SiteHeader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,17 +18,41 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Eiswolfth – Achievement-System",
-  description: "Entdecke Achievements, Fortschritte und die Community von Eiswolfth.",
+  description:
+    "Entdecke Achievements, Fortschritte und die Community von Eiswolfth.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: LayoutProps<"/">) {
   return (
     <html
       lang="de"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className="flex min-h-full flex-col">
+        <ThemeProvider>
+          <Suspense fallback={null}>
+            <SiteHeader />
+          </Suspense>
+
+          <div className="ml-0 flex-1 transition-[margin] duration-300 md:ml-[var(--sidebar-width,260px)]">
+            {children}
+
+            <footer className="w-full border-t border-border py-5">
+              <div className="mx-auto flex max-w-7xl justify-center px-6">
+                <a
+                  href="https://rahft.com/talents/eiswolfth/#imprint"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-muted transition-colors hover:text-foreground"
+                >
+                  Impressum
+                </a>
+              </div>
+            </footer>
+          </div>
+        </ThemeProvider>
       </body>
     </html>
   );

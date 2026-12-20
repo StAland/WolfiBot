@@ -12,17 +12,14 @@ export async function startChannelPointEventSub(
   channelTwitchId: string,
   botTwitchId: string,
 ) {
-  // EventSub und Twitch-API für Ereignisse über Eiswolfth
   const channelApiClient = new ApiClient({
     authProvider: channelAuthProvider,
   });
 
-  // Twitch-API für Chatnachrichten über Botwolfth
   const botApiClient = new ApiClient({
     authProvider,
   });
 
-  // EventSub-WebSocket starten
   const listener = new EventSubWsListener({
     apiClient: channelApiClient,
   });
@@ -52,60 +49,101 @@ export async function startChannelPointEventSub(
     channelTwitchId,
     async (event) => {
       try {
-        const twitchUser = await prisma.twitchUser.upsert({
-          where: {
-            twitchId: event.userId,
-          },
-          update: {
-            username: event.userName,
-            displayName: event.userDisplayName,
-          },
-          create: {
-            twitchId: event.userId,
-            username: event.userName,
-            displayName: event.userDisplayName,
-          },
-        });
+        const result = await prisma.$transaction(async (tx) => {
+          const twitchUser = await tx.twitchUser.upsert({
+            where: {
+              twitchId: event.userId,
+            },
+            update: {},
+            create: {
+              twitchId: event.userId,
+              username: null,
+              displayName: null,
+            },
+            select: {
+              id: true,
+            },
+          });
 
-        const activeStream = await prisma.stream.findFirst({
-          where: {
-            channel: {
+          const users = await tx.$queryRaw<
+            { id: string; achievementsOptOut: boolean }[]
+          >`
+            SELECT id, "achievementsOptOut"
+            FROM "TwitchUser"
+            WHERE id = ${twitchUser.id}
+            FOR UPDATE
+          `;
+
+          const user = users[0];
+
+          if (!user || user.achievementsOptOut) {
+            return false;
+          }
+
+          // Profil aktualisieren
+          await tx.twitchUser.update({
+            where: {
+              id: user.id,
+            },
+            data: {
+              username: event.userName,
+              displayName: event.userDisplayName,
+            },
+          });
+
+          // Kanal und aktiven Stream ermitteln
+          const channel = await tx.twitchChannel.findUniqueOrThrow({
+            where: {
               twitchId: channelTwitchId,
             },
-            endedAt: null,
-          },
-          orderBy: {
-            startedAt: "desc",
-          },
+            select: {
+              id: true,
+            },
+          });
+
+          const activeStream = await tx.stream.findFirst({
+            where: {
+              channelId: channel.id,
+              endedAt: null,
+            },
+            orderBy: {
+              startedAt: "desc",
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          // Einlösung atomar anlegen oder Status aktualisieren
+          await tx.channelPointRedemption.upsert({
+            where: {
+              id: event.id,
+            },
+            update: {
+              status: event.status,
+            },
+            create: {
+              id: event.id,
+              userId: user.id,
+              channelId: channel.id,
+              streamId: activeStream?.id ?? null,
+              rewardId: event.rewardId,
+              rewardTitle: event.rewardTitle,
+              cost: event.rewardCost,
+              status: event.status,
+              redeemedAt: event.redemptionDate,
+            },
+          });
+
+          return true;
         });
 
-        await prisma.channelPointRedemption.upsert({
-          where: {
-            id: event.id,
-          },
-          update: {
-            status: event.status,
-          },
-          create: {
-            id: event.id,
-            userId: twitchUser.id,
-            channelId: activeStream?.channelId ??
-              (await prisma.twitchChannel.findUniqueOrThrow({
-                where: {
-                  twitchId: channelTwitchId,
-                },
-                select: {
-                  id: true,
-                },
-              })).id,
-            streamId: activeStream?.id ?? null,
-            rewardId: event.rewardId,
-            rewardTitle: event.rewardTitle,
-            cost: event.rewardCost,
-            status: event.status,
-            redeemedAt: event.redemptionDate,
-          },
-        });
+        if (!result) {
+          console.log(
+            `Kanalpunkte-Einlösung wegen Opt-out ignoriert: ${event.userId}`,
+          );
+          return;
+        }
 
         console.log(
           `Kanalpunkte-Einlösung erfasst: ${event.userName} – ${event.rewardTitle} (${event.rewardCost} Punkte)`,
@@ -132,30 +170,62 @@ export async function startChannelPointEventSub(
       }
 
       try {
-        const twitchUser = await prisma.twitchUser.upsert({
-          where: {
-            twitchId: event.chatterId,
-          },
-          update: {
-            username: event.chatterName,
-            displayName: event.chatterDisplayName,
-          },
-          create: {
-            twitchId: event.chatterId,
-            username: event.chatterName,
-            displayName: event.chatterDisplayName,
-          },
-        });
+        const newlyUnlocked = await prisma.$transaction(
+          async (tx) => {
+            const twitchUser = await tx.twitchUser.upsert({
+              where: {
+                twitchId: event.chatterId,
+              },
+              update: {},
+              create: {
+                twitchId: event.chatterId,
+                username: null,
+                displayName: null,
+              },
+              select: {
+                id: true,
+              },
+            });
 
-        const newlyUnlocked =
-          await updateWatchStreakAchievements(
-            twitchUser.id,
-            event.streakCount,
-          );
+            const users = await tx.$queryRaw<
+              { id: string; achievementsOptOut: boolean }[]
+            >`
+              SELECT id, "achievementsOptOut"
+              FROM "TwitchUser"
+              WHERE id = ${twitchUser.id}
+              FOR UPDATE
+            `;
 
-        console.log(
-          `Geteilte Watchstreak erfasst: ${event.chatterDisplayName} – ${event.streakCount} Streams`,
+            const user = users[0];
+
+            if (!user || user.achievementsOptOut) {
+              return [];
+            }
+
+            // Profil aktualisieren
+            await tx.twitchUser.update({
+              where: {
+                id: user.id,
+              },
+              data: {
+                username: event.chatterName,
+                displayName: event.chatterDisplayName,
+              },
+            });
+
+            return updateWatchStreakAchievements(
+              user.id,
+              event.streakCount,
+              tx,
+            );
+          },
         );
+
+        if (newlyUnlocked.length === 0) {
+          console.log(
+            `Watchstreak verarbeitet oder ignoriert: ${event.chatterDisplayName}`,
+          );
+        }
 
         // Neue Achievements ausschließlich über Botwolfth ankündigen
         for (const achievement of newlyUnlocked) {

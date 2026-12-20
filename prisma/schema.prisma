@@ -27,12 +27,13 @@ model TwitchChannel {
 model TwitchUser {
   id                       String    @id @default(cuid())
   twitchId                 String    @unique
-  username                 String
-  displayName              String
+  username                 String?
+  displayName              String?
   followedAt               DateTime?
   isSubscriber             Boolean   @default(false)
   subscriptionTier         String?
   highestSharedWatchStreak Int       @default(0)
+  achievementsOptOut       Boolean   @default(false)
   createdAt                DateTime  @default(now())
 
   chatActivities           ChatActivity[]

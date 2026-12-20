@@ -1,5 +1,5 @@
 
-import { prisma } from "./db.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 export type UnlockedAchievement = {
   id: string;
@@ -9,11 +9,21 @@ export type UnlockedAchievement = {
   announceInDiscord: boolean;
 };
 
+/**
+ * Aktualisiert die Nachrichten-Achievements eines Nutzers.
+ *
+ * Bereits freigeschaltete Achievements bleiben unverändert.
+ * Weitere Aktivität zählt für die nächsten Achievements.
+ *
+ * Muss innerhalb einer bestehenden Prisma-Transaktion aufgerufen werden.
+ * Der Aufrufer muss zuvor die zugehörige TwitchUser-Zeile sperren
+ * und den Opt-out-Status prüfen.
+ */
 export async function updateMessageAchievements(
   userId: string,
+  db: Prisma.TransactionClient,
 ): Promise<UnlockedAchievement[]> {
-  // Twitch-Kanal ermitteln
-  const channel = await prisma.twitchChannel.findUnique({
+  const channel = await db.twitchChannel.findUnique({
     where: {
       login: "eiswolfth",
     },
@@ -26,8 +36,7 @@ export async function updateMessageAchievements(
     throw new Error("Der Twitch-Kanal Eiswolfth wurde nicht gefunden.");
   }
 
-  // Alle Nachrichtenaktivitäten des Nutzers laden
-  const activities = await prisma.chatActivity.findMany({
+  const activities = await db.chatActivity.findMany({
     where: {
       userId,
       stream: {
@@ -39,25 +48,19 @@ export async function updateMessageAchievements(
     },
   });
 
-  // Nachrichtenanzahl über alle Streams
   const totalMessageCount = activities.reduce(
     (total, activity) => total + activity.messageCount,
     0,
   );
 
-  // Höchste Nachrichtenanzahl in einem einzelnen Stream
   const highestMessageCount = activities.reduce(
     (highest, activity) =>
       Math.max(highest, activity.messageCount),
     0,
   );
 
-  // Anzahl unterschiedlicher Streams mit Chataktivität
   const activeStreamCount = activities.length;
 
-  const newlyUnlocked: UnlockedAchievement[] = [];
-
-  // Drei Achievement-Gruppen verarbeiten
   const groups = [
     {
       code: "wolfis_plauderecke",
@@ -73,8 +76,10 @@ export async function updateMessageAchievements(
     },
   ];
 
+  const newlyUnlocked: UnlockedAchievement[] = [];
+
   for (const groupConfig of groups) {
-    const group = await prisma.achievementGroup.findUnique({
+    const group = await db.achievementGroup.findUnique({
       where: {
         channelId_code: {
           channelId: channel.id,
@@ -93,14 +98,12 @@ export async function updateMessageAchievements(
       },
     });
 
-    if (!group || group.achievements.length === 0) {
+    if (!group) {
       continue;
     }
 
     for (const achievement of group.achievements) {
-      const unlocked = groupConfig.progress >= achievement.target;
-
-      const existing = await prisma.userAchievement.findUnique({
+      const existing = await db.userAchievement.findUnique({
         where: {
           userId_achievementId: {
             userId,
@@ -112,26 +115,13 @@ export async function updateMessageAchievements(
         },
       });
 
-      // Bereits freigeschaltete Achievements nicht erneut melden
+      // Freigeschaltete Achievements bleiben unverändert.
       if (existing?.unlockedAt) {
-        await prisma.userAchievement.update({
-          where: {
-            userId_achievementId: {
-              userId,
-              achievementId: achievement.id,
-            },
-          },
-          data: {
-            progress: groupConfig.progress,
-          },
-        });
-
         continue;
       }
 
-      const unlockedAt = unlocked ? new Date() : null;
-
-      await prisma.userAchievement.upsert({
+      // Fortschritt aktualisieren oder Datensatz anlegen.
+      await db.userAchievement.upsert({
         where: {
           userId_achievementId: {
             userId,
@@ -140,17 +130,33 @@ export async function updateMessageAchievements(
         },
         update: {
           progress: groupConfig.progress,
-          ...(unlocked ? { unlockedAt } : {}),
         },
         create: {
           userId,
           achievementId: achievement.id,
           progress: groupConfig.progress,
-          unlockedAt,
+          unlockedAt: null,
         },
       });
 
-      if (unlocked) {
+      if (groupConfig.progress < achievement.target) {
+        continue;
+      }
+
+      // Nur ein Aufruf kann das Achievement freischalten.
+      const unlockResult = await db.userAchievement.updateMany({
+        where: {
+          userId,
+          achievementId: achievement.id,
+          unlockedAt: null,
+        },
+        data: {
+          progress: groupConfig.progress,
+          unlockedAt: new Date(),
+        },
+      });
+
+      if (unlockResult.count === 1) {
         newlyUnlocked.push({
           id: achievement.id,
           name: achievement.name,
@@ -165,18 +171,24 @@ export async function updateMessageAchievements(
   return newlyUnlocked;
 }
 
-// Geteilte Watchstreak-Achievements aktualisieren
+/**
+ * Aktualisiert die geteilten Watchstreak-Achievements.
+ *
+ * Bereits freigeschaltete Achievements bleiben unverändert.
+ * Muss innerhalb einer bestehenden Prisma-Transaktion aufgerufen werden.
+ * Der Aufrufer muss zuvor die zugehörige TwitchUser-Zeile sperren
+ * und den Opt-out-Status prüfen.
+ */
 export async function updateWatchStreakAchievements(
   userId: string,
   streakCount: number,
+  db: Prisma.TransactionClient,
 ): Promise<UnlockedAchievement[]> {
   if (!Number.isInteger(streakCount) || streakCount <= 0) {
     return [];
   }
 
-  // Höchste jemals geteilte Watchstreak speichern.
-  // Ein niedrigerer Wert überschreibt keinen höheren.
-  await prisma.twitchUser.updateMany({
+  await db.twitchUser.updateMany({
     where: {
       id: userId,
       highestSharedWatchStreak: {
@@ -188,7 +200,7 @@ export async function updateWatchStreakAchievements(
     },
   });
 
-  const twitchUser = await prisma.twitchUser.findUnique({
+  const twitchUser = await db.twitchUser.findUnique({
     where: {
       id: userId,
     },
@@ -205,8 +217,7 @@ export async function updateWatchStreakAchievements(
 
   const progress = twitchUser.highestSharedWatchStreak;
 
-  // Twitch-Kanal ermitteln
-  const channel = await prisma.twitchChannel.findUnique({
+  const channel = await db.twitchChannel.findUnique({
     where: {
       login: "eiswolfth",
     },
@@ -219,8 +230,7 @@ export async function updateWatchStreakAchievements(
     throw new Error("Der Twitch-Kanal Eiswolfth wurde nicht gefunden.");
   }
 
-  // Treue-Seele-Gruppe laden
-  const group = await prisma.achievementGroup.findUnique({
+  const group = await db.achievementGroup.findUnique({
     where: {
       channelId_code: {
         channelId: channel.id,
@@ -239,15 +249,31 @@ export async function updateWatchStreakAchievements(
     },
   });
 
-  if (!group || group.achievements.length === 0) {
+  if (!group) {
     return [];
   }
 
   const newlyUnlocked: UnlockedAchievement[] = [];
 
   for (const achievement of group.achievements) {
-    // Fortschritt anlegen oder aktualisieren
-    await prisma.userAchievement.upsert({
+    const existing = await db.userAchievement.findUnique({
+      where: {
+        userId_achievementId: {
+          userId,
+          achievementId: achievement.id,
+        },
+      },
+      select: {
+        unlockedAt: true,
+      },
+    });
+
+    // Freigeschaltete Achievements bleiben unverändert.
+    if (existing?.unlockedAt) {
+      continue;
+    }
+
+    await db.userAchievement.upsert({
       where: {
         userId_achievementId: {
           userId,
@@ -265,14 +291,11 @@ export async function updateWatchStreakAchievements(
       },
     });
 
-    // Noch nicht erreicht: nur Fortschritt speichern
     if (progress < achievement.target) {
       continue;
     }
 
-    // Freischaltung atomar durchführen.
-    // Nur ein paralleler Aufruf kann unlockedAt setzen.
-    const unlockResult = await prisma.userAchievement.updateMany({
+    const unlockResult = await db.userAchievement.updateMany({
       where: {
         userId,
         achievementId: achievement.id,
