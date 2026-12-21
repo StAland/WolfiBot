@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import RoleCreation from "./RoleCreation";
 import RoleEditButton from "./RoleEditButton";
 import RoleDeleteButton from "./RoleDeleteButton";
+import RoleUsers from "./RoleUsers";
 
 async function RolesContent() {
   const canView = await hasPermission("roles.view");
@@ -24,9 +25,12 @@ async function RolesContent() {
   const [
     roles,
     permissions,
+    allUsers,
     canCreate,
     canEdit,
     canDelete,
+    canAssign,
+    canUnassign,
   ] = await Promise.all([
     prisma.role.findMany({
       orderBy: [
@@ -39,7 +43,20 @@ async function RolesContent() {
             permission: true,
           },
         },
-        users: true,
+        users: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                displayName: true,
+                username: true,
+              },
+            },
+          },
+          orderBy: {
+            assignedAt: "asc",
+          },
+        },
       },
     }),
     prisma.permission.findMany({
@@ -56,9 +73,22 @@ async function RolesContent() {
         action: true,
       },
     }),
+    prisma.twitchUser.findMany({
+      orderBy: [
+        { displayName: "asc" },
+        { username: "asc" },
+      ],
+      select: {
+        id: true,
+        displayName: true,
+        username: true,
+      },
+    }),
     hasPermission("roles.create"),
     hasPermission("roles.edit"),
     hasPermission("roles.delete"),
+    hasPermission("roles.assign"),
+    hasPermission("roles.unassign"),
   ]);
 
   const roleList = (
@@ -154,6 +184,18 @@ async function RolesContent() {
                 )}
             </div>
           </div>
+
+          <RoleUsers
+            roleId={role.id}
+            roleKey={role.key}
+            isSystem={role.isSystem}
+            assignedUsers={role.users.map(
+              (assignment) => assignment.user,
+            )}
+            allUsers={allUsers}
+            canAssign={canAssign}
+            canUnassign={canUnassign}
+          />
         </article>
       ))}
     </section>

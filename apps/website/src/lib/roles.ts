@@ -39,6 +39,80 @@ async function requirePermission(permissionKey: string) {
   return user;
 }
 
+/**
+ * Ermittelt alle effektiven Berechtigungen des aktuellen Benutzers.
+ *
+ * null bedeutet: Der Benutzer ist Administrator und besitzt
+ * automatisch sämtliche Berechtigungen.
+ */
+async function getUserPermissionKeys(
+  userId: string,
+): Promise<Set<string> | null> {
+  const userRoles = await prisma.userRole.findMany({
+    where: {
+      userId,
+    },
+    select: {
+      role: {
+        select: {
+          key: true,
+          isActive: true,
+          permissions: {
+            select: {
+              permission: {
+                select: {
+                  key: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (
+    userRoles.some(
+      (assignment) => assignment.role.key === ADMIN_ROLE_KEY,
+    )
+  ) {
+    return null;
+  }
+
+  return new Set(
+    userRoles
+      .filter((assignment) => assignment.role.isActive)
+      .flatMap((assignment) =>
+        assignment.role.permissions.map(
+          (item) => item.permission.key,
+        ),
+      ),
+  );
+}
+
+/**
+ * Verhindert, dass ein Benutzer Berechtigungen vergibt,
+ * die er selbst nicht besitzt.
+ */
+function validateGrantablePermissions(
+  requestedKeys: string[],
+  ownPermissionKeys: Set<string> | null,
+) {
+  if (ownPermissionKeys === null) {
+    return;
+  }
+
+  const forbiddenKeys = requestedKeys.filter(
+    (key) => !ownPermissionKeys.has(key),
+  );
+
+  if (forbiddenKeys.length > 0) {
+    throw new Error(
+      `Du darfst folgende Berechtigungen nicht vergeben: ${forbiddenKeys.join(", ")}`,
+    );
+  }
+}
+
 function validateRequiredString(
   value: string,
   fieldName: string,

@@ -6,6 +6,8 @@ import {
   createRole,
   updateRole,
   deleteRole,
+  assignRole,
+  unassignRole,
 } from "@/lib/roles";
 
 interface CreateRoleActionInput {
@@ -20,6 +22,11 @@ interface UpdateRoleActionInput {
   name: string;
   description: string;
   permissionKeys: string[];
+}
+
+interface RoleAssignmentInput {
+  userId: string;
+  roleId: string;
 }
 
 export async function createRoleAction(
@@ -73,6 +80,44 @@ export async function deleteRoleAction(roleId: string) {
         error instanceof Error
           ? error.message
           : "Die Rolle konnte nicht gelöscht werden.",
+    };
+  }
+}
+
+export async function assignRoleAction(
+  input: RoleAssignmentInput,
+) {
+  try {
+    await assignRole(input);
+    revalidatePath("/admin/rollen");
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Die Rolle konnte nicht zugewiesen werden.",
+    };
+  }
+}
+
+export async function unassignRoleAction(
+  input: RoleAssignmentInput,
+) {
+  try {
+    await unassignRole(input);
+    revalidatePath("/admin/rollen");
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Die Rollenzuweisung konnte nicht entfernt werden.",
     };
   }
 }
