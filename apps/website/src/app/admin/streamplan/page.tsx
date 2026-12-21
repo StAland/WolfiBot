@@ -65,11 +65,7 @@ async function StreamplanContent() {
         </p>
       </div>
 
-      <WeekCalendar
-        streams={calendarStreams}
-        onCreate={() => {}}
-        onSelect={() => {}}
-      />
+      <WeekCalendar streams={calendarStreams} />
     </main>
   );
 }

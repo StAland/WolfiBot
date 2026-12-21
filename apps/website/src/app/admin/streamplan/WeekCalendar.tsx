@@ -25,11 +25,9 @@ interface CalendarStream {
 
 interface WeekCalendarProps {
   streams: CalendarStream[];
-  onCreate: (date: Date) => void;
-  onSelect: (stream: CalendarStream) => void;
 }
 
-const START_HOUR = 8;
+const START_HOUR = 0;
 const END_HOUR = 24;
 const HOUR_HEIGHT = 64;
 
@@ -74,8 +72,6 @@ function formatTime(date: Date) {
 
 export default function WeekCalendar({
   streams,
-  onCreate,
-  onSelect,
 }: WeekCalendarProps) {
   const [currentWeek, setCurrentWeek] = useState(() =>
     getMonday(new Date()),
@@ -136,6 +132,14 @@ export default function WeekCalendar({
     const today = new Date();
     setCurrentWeek(getMonday(today));
     setSelectedDay(today);
+  }
+
+  function handleCreate(_date: Date) {
+    // Wird im nächsten Schritt mit dem Erstellen-Formular verbunden.
+  }
+
+  function handleSelect(_stream: CalendarStream) {
+    // Wird im nächsten Schritt mit dem Bearbeiten-Formular verbunden.
   }
 
   function getStreamTimes(stream: CalendarStream) {
@@ -323,7 +327,7 @@ export default function WeekCalendar({
                     <button
                       key={hour}
                       type="button"
-                      onClick={() => onCreate(slotDate)}
+                      onClick={() => handleCreate(slotDate)}
                       aria-label={`Stream am ${formatDate(day)} um ${hour}:00 erstellen`}
                       className="block w-full border-b border-border/70 transition hover:bg-primary/5"
                       style={{ height: HOUR_HEIGHT }}
@@ -346,7 +350,7 @@ export default function WeekCalendar({
                   <button
                     key={stream.id}
                     type="button"
-                    onClick={() => onSelect(stream)}
+                    onClick={() => handleSelect(stream)}
                     style={getStreamStyle(stream)}
                     className={`absolute left-1 right-1 z-10 overflow-hidden rounded-lg border p-2 text-left text-xs transition hover:brightness-110 ${
                       stream.isCancelled
