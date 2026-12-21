@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { Trophy, Medal, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import GroupFilter from "./GroupFilter";
+
+export const instant = false;
 
 type RanglistePageProps = {
   searchParams: Promise<{
@@ -21,6 +24,20 @@ export default async function RanglistePage({
     select: {
       id: true,
       achievementGroups: {
+        where: {
+          achievements: {
+            some: {
+              isActive: true,
+              userAchievements: {
+                some: {
+                  unlockedAt: {
+                    not: null,
+                  },
+                },
+              },
+            },
+          },
+        },
         orderBy: {
           sortOrder: "asc",
         },
@@ -147,27 +164,10 @@ export default async function RanglistePage({
             </p>
           </div>
 
-          <form method="get">
-            <select
-              name="gruppe"
-              defaultValue={selectedGroup?.id ?? ""}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground sm:min-w-64"
-            >
-              <option value="">Alle Gruppen</option>
-              {channel.achievementGroups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="submit"
-              className="mt-2 w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-            >
-              Filtern
-            </button>
-          </form>
+          <GroupFilter
+            groups={channel.achievementGroups}
+            selectedGroupId={selectedGroup?.id ?? ""}
+          />
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-border bg-surface">
