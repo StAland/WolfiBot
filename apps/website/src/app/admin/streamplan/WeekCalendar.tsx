@@ -31,17 +31,27 @@ interface WeekCalendarProps {
   streams: CalendarStream[];
 }
 
+type DragMode = "move" | "resize-start" | "resize-end";
+
 interface DragState {
   pointerId: number;
   startY: number;
   stream: CalendarStream;
   deltaMinutes: number;
+  mode: DragMode;
+}
+
+interface DragPreview {
+  streamId: string;
+  deltaMinutes: number;
+  mode: DragMode;
 }
 
 const START_HOUR = 0;
 const END_HOUR = 24;
 const HOUR_HEIGHT = 64;
 const SNAP_MINUTES = 15;
+const MIN_GAME_DURATION = 15;
 
 function getMonday(date: Date) {
   const result = new Date(date);
@@ -93,6 +103,69 @@ function shiftStream(
       startsAt: shiftDate(game.startsAt, deltaMinutes),
       endsAt: shiftDate(game.endsAt, deltaMinutes),
     })),
+  };
+}
+
+function getFirstGame(stream: CalendarStream) {
+  return [...stream.games].sort(
+    (a, b) =>
+      new Date(a.startsAt).getTime() -
+      new Date(b.startsAt).getTime(),
+  )[0];
+}
+
+function getLastGame(stream: CalendarStream) {
+  return [...stream.games].sort(
+    (a, b) =>
+      new Date(b.endsAt).getTime() -
+      new Date(a.endsAt).getTime(),
+  )[0];
+}
+
+function resizeStreamStart(
+  stream: CalendarStream,
+  deltaMinutes: number,
+): CalendarStream {
+  const firstGame = getFirstGame(stream);
+
+  if (!firstGame) return stream;
+
+  const newStart = shiftDate(firstGame.startsAt, deltaMinutes);
+
+  return {
+    ...stream,
+    scheduledAt: newStart,
+    games: stream.games.map((game) =>
+      game.id === firstGame.id
+        ? {
+            ...game,
+            startsAt: newStart,
+          }
+        : game,
+    ),
+  };
+}
+
+function resizeStreamEnd(
+  stream: CalendarStream,
+  deltaMinutes: number,
+): CalendarStream {
+  const lastGame = getLastGame(stream);
+
+  if (!lastGame) return stream;
+
+  const newEnd = shiftDate(lastGame.endsAt, deltaMinutes);
+
+  return {
+    ...stream,
+    games: stream.games.map((game) =>
+      game.id === lastGame.id
+        ? {
+            ...game,
+            endsAt: newEnd,
+          }
+        : game,
+    ),
   };
 }
 
@@ -180,11 +253,7 @@ export default function WeekCalendar({
   const [createDate, setCreateDate] = useState<Date | null>(null);
   const [editStream, setEditStream] = useState<CalendarStream | null>(null);
 
-  const [dragPreview, setDragPreview] = useState<{
-    streamId: string;
-    deltaMinutes: number;
-  } | null>(null);
-
+  const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
   const [isSavingDrag, setIsSavingDrag] = useState(false);
 
   const dragRef = useRef<DragState | null>(null);
@@ -270,6 +339,20 @@ export default function WeekCalendar({
         return stream;
       }
 
+      if (dragPreview.mode === "resize-start") {
+        return resizeStreamStart(
+          stream,
+          dragPreview.deltaMinutes,
+        );
+      }
+
+      if (dragPreview.mode === "resize-end") {
+        return resizeStreamEnd(
+          stream,
+          dragPreview.deltaMinutes,
+        );
+      }
+
       return shiftStream(stream, dragPreview.deltaMinutes);
     });
   }
@@ -329,9 +412,10 @@ export default function WeekCalendar({
     return Math.max(visibleEnd - visibleStart, 1);
   }
 
-  function handlePointerDown(
-    event: React.PointerEvent<HTMLDivElement>,
+  function beginDrag(
+    event: React.PointerEvent<HTMLElement>,
     stream: CalendarStream,
+    mode: DragMode,
   ) {
     if (event.button !== 0 || isSavingDrag) return;
 
@@ -345,13 +429,21 @@ export default function WeekCalendar({
       startY: event.clientY,
       stream,
       deltaMinutes: 0,
+      mode,
     };
 
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function handlePointerMove(
+  function handlePointerDown(
     event: React.PointerEvent<HTMLDivElement>,
+    stream: CalendarStream,
+  ) {
+    beginDrag(event, stream, "move");
+  }
+
+  function handlePointerMove(
+    event: React.PointerEvent<HTMLElement>,
   ) {
     const drag = dragRef.current;
 
@@ -366,19 +458,57 @@ export default function WeekCalendar({
     const rawMinutes =
       (difference / HOUR_HEIGHT) * 60;
 
-    const deltaMinutes =
+    let deltaMinutes =
       Math.round(rawMinutes / SNAP_MINUTES) * SNAP_MINUTES;
+
+    if (drag.mode === "resize-start") {
+      const firstGame = getFirstGame(drag.stream);
+
+      if (!firstGame) return;
+
+      const firstStart = new Date(firstGame.startsAt).getTime();
+      const firstEnd = new Date(firstGame.endsAt).getTime();
+
+      const maxDelta =
+        Math.floor(
+          (firstEnd -
+            firstStart -
+            MIN_GAME_DURATION * 60 * 1000) /
+            (SNAP_MINUTES * 60 * 1000),
+        ) * SNAP_MINUTES;
+
+      deltaMinutes = Math.min(deltaMinutes, maxDelta);
+    }
+
+    if (drag.mode === "resize-end") {
+      const lastGame = getLastGame(drag.stream);
+
+      if (!lastGame) return;
+
+      const lastStart = new Date(lastGame.startsAt).getTime();
+      const lastEnd = new Date(lastGame.endsAt).getTime();
+
+      const minDelta =
+        Math.ceil(
+          (MIN_GAME_DURATION * 60 * 1000 -
+            (lastEnd - lastStart)) /
+            (SNAP_MINUTES * 60 * 1000),
+        ) * SNAP_MINUTES;
+
+      deltaMinutes = Math.max(deltaMinutes, minDelta);
+    }
 
     drag.deltaMinutes = deltaMinutes;
 
     setDragPreview({
       streamId: drag.stream.id,
       deltaMinutes,
+      mode: drag.mode,
     });
   }
 
   async function handlePointerUp(
-    event: React.PointerEvent<HTMLDivElement>,
+    event: React.PointerEvent<HTMLElement>,
   ) {
     const drag = dragRef.current;
 
@@ -396,17 +526,31 @@ export default function WeekCalendar({
     setIsSavingDrag(true);
 
     try {
-      const movedStream = shiftStream(
-        drag.stream,
-        deltaMinutes,
-      );
+      let updatedStream: CalendarStream;
+
+      if (drag.mode === "resize-start") {
+        updatedStream = resizeStreamStart(
+          drag.stream,
+          deltaMinutes,
+        );
+      } else if (drag.mode === "resize-end") {
+        updatedStream = resizeStreamEnd(
+          drag.stream,
+          deltaMinutes,
+        );
+      } else {
+        updatedStream = shiftStream(
+          drag.stream,
+          deltaMinutes,
+        );
+      }
 
       const result = await updatePlannedStream({
-        plannedStreamId: movedStream.id,
-        scheduledAt: movedStream.scheduledAt,
-        title: movedStream.title,
-        description: movedStream.description ?? "",
-        games: movedStream.games.map((game) => ({
+        plannedStreamId: updatedStream.id,
+        scheduledAt: updatedStream.scheduledAt,
+        title: updatedStream.title,
+        description: updatedStream.description ?? "",
+        games: updatedStream.games.map((game) => ({
           name: game.name,
           startsAt: game.startsAt,
           endsAt: game.endsAt,
@@ -417,7 +561,7 @@ export default function WeekCalendar({
         setDragPreview(null);
 
         window.alert(
-          result.error ?? "Der Stream konnte nicht verschoben werden.",
+          result.error ?? "Der Stream konnte nicht geändert werden.",
         );
 
         return;
@@ -425,8 +569,8 @@ export default function WeekCalendar({
 
       setCalendarStreams((current) =>
         current.map((stream) =>
-          stream.id === movedStream.id
-            ? movedStream
+          stream.id === updatedStream.id
+            ? updatedStream
             : stream,
         ),
       );
@@ -436,7 +580,7 @@ export default function WeekCalendar({
       setDragPreview(null);
 
       window.alert(
-        "Beim Verschieben des Streams ist ein Fehler aufgetreten.",
+        "Beim Ändern des Streams ist ein Fehler aufgetreten.",
       );
     } finally {
       setIsSavingDrag(false);
@@ -444,7 +588,7 @@ export default function WeekCalendar({
   }
 
   function handlePointerCancel(
-    event: React.PointerEvent<HTMLDivElement>,
+    event: React.PointerEvent<HTMLElement>,
   ) {
     const drag = dragRef.current;
 
@@ -596,6 +740,16 @@ export default function WeekCalendar({
 
               {getDayStreams(day).map((stream) => {
                 const sortedGames = getDayGames(stream, day);
+                const firstGame = getFirstGame(stream);
+                const lastGame = getLastGame(stream);
+                const { start: streamStart, end: streamEnd } =
+                  getStreamTimes(stream);
+
+                const isActualStartDay = sameDay(streamStart, day);
+                const isActualEndDay = sameDay(
+                  new Date(streamEnd.getTime() - 1),
+                  day,
+                );
 
                 const isDragging =
                   dragPreview?.streamId === stream.id;
@@ -638,6 +792,20 @@ export default function WeekCalendar({
                         : "border-primary/40 bg-surface text-foreground"
                     }`}
                   >
+                    {firstGame && isActualStartDay && (
+                      <div
+                        onPointerDown={(event) =>
+                          beginDrag(event, stream, "resize-start")
+                        }
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerCancel={handlePointerCancel}
+                        title="Ziehen, um die Startzeit zu ändern"
+                        aria-label="Startzeit ändern"
+                        className="absolute left-0 right-0 top-0 z-30 h-2 cursor-ns-resize border-t-2 border-primary bg-primary/20 hover:bg-primary/50"
+                      />
+                    )}
+
                     {sortedGames.length > 0 ? (
                       <div className="flex min-h-0 flex-1 flex-col">
                         {sortedGames.map((game, index) => {
@@ -682,9 +850,23 @@ export default function WeekCalendar({
                       </div>
                     )}
 
-                    <div className="absolute right-1 top-1 opacity-40">
+                    <div className="absolute right-1 top-2 opacity-40">
                       <GripVertical size={14} />
                     </div>
+
+                    {lastGame && isActualEndDay && (
+                      <div
+                        onPointerDown={(event) =>
+                          beginDrag(event, stream, "resize-end")
+                        }
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerCancel={handlePointerCancel}
+                        title="Ziehen, um die Endzeit zu ändern"
+                        aria-label="Endzeit ändern"
+                        className="absolute bottom-0 left-0 right-0 z-30 h-2 cursor-ns-resize border-b-2 border-primary bg-primary/20 hover:bg-primary/50"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -696,6 +878,8 @@ export default function WeekCalendar({
       <p className="flex items-center gap-2 text-xs text-muted">
         <CalendarDays size={14} />
         Ziehe einen Stream zum Verschieben in 15-Minuten-Schritten.
+        Ziehe den oberen Rand, um die Startzeit zu ändern.
+        Ziehe den unteren Rand, um die Endzeit zu ändern.
         Doppelklicke auf einen Stream, um ihn zu bearbeiten.
         {isSavingDrag && " Änderungen werden gespeichert ..."}
       </p>
