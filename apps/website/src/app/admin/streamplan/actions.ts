@@ -30,6 +30,7 @@ function validateInput(input: PlannedStreamInput) {
     input.title.trim().length > 150 ||
     Number.isNaN(scheduledAt.getTime()) ||
     !Array.isArray(input.games) ||
+    input.games.length < 1 ||
     input.games.length > 30
   ) {
     return null;

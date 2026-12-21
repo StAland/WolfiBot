@@ -119,6 +119,8 @@ export default function StreamForm({
   }
 
   function removeGame(id: string) {
+    if (games.length <= 1) return;
+
     setGames((current) =>
       current.filter((game) => game.id !== id),
     );
@@ -132,6 +134,11 @@ export default function StreamForm({
 
     if (!title.trim() || !scheduledAt) {
       setError("Bitte gib einen Streamtitel und einen Termin an.");
+      return;
+    }
+
+    if (games.length === 0) {
+      setError("Ein Stream muss mindestens ein Spiel enthalten.");
       return;
     }
 
@@ -294,8 +301,9 @@ export default function StreamForm({
                   <button
                     type="button"
                     onClick={() => removeGame(game.id)}
+                    disabled={games.length === 1}
                     aria-label={`Spiel ${index + 1} entfernen`}
-                    className="rounded-lg p-2 text-red-500 transition hover:bg-red-500/10"
+                    className="rounded-lg p-2 text-red-500 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <Trash2 size={16} />
                   </button>
