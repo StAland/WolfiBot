@@ -1,3 +1,4 @@
+
 import { prisma } from "./db.js";
 
 interface TwitchStreamData {
@@ -28,6 +29,7 @@ export async function saveStream(
 export async function syncStreamTitle(
   streamId: string,
   title: string,
+  streamStartedAt: Date,
 ) {
   const latestSession = await prisma.streamTitleSession.findFirst({
     where: {
@@ -48,6 +50,7 @@ export async function syncStreamTitle(
   }
 
   const detectedAt = new Date();
+  const startedAt = latestSession ? detectedAt : streamStartedAt;
 
   // Vorherigen Titelabschnitt beenden
   if (latestSession && latestSession.endedAt === null) {
@@ -66,7 +69,7 @@ export async function syncStreamTitle(
     data: {
       streamId,
       title,
-      startedAt: detectedAt,
+      startedAt,
     },
   });
 }
@@ -75,6 +78,7 @@ export async function syncStreamCategory(
   streamId: string,
   categoryId: string | null,
   categoryName: string,
+  streamStartedAt: Date,
 ) {
   const latestSession = await prisma.streamCategorySession.findFirst({
     where: {
@@ -96,6 +100,7 @@ export async function syncStreamCategory(
   }
 
   const detectedAt = new Date();
+  const startedAt = latestSession ? detectedAt : streamStartedAt;
 
   // Vorherigen Kategorieabschnitt beenden
   if (latestSession && latestSession.endedAt === null) {
@@ -109,13 +114,13 @@ export async function syncStreamCategory(
     });
   }
 
-  // Neuen Kategorieabschnitt anlegen
+  // Neue Kategorie-Session anlegen
   return prisma.streamCategorySession.create({
     data: {
       streamId,
       categoryId,
       categoryName,
-      startedAt: detectedAt,
+      startedAt,
     },
   });
 }

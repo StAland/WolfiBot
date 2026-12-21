@@ -168,12 +168,16 @@ async function main() {
         channelId,
       );
 
-      await syncStreamTitle(savedStream.id, stream.title);
+      await syncStreamTitle(
+        savedStream.id, 
+        stream.title,
+        stream.startDate,);
 
       await syncStreamCategory(
         savedStream.id,
         stream.categoryId,
         stream.categoryName,
+        stream.startDate,
       );
 
       activeStream = savedStream;
