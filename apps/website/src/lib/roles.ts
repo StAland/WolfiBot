@@ -1,0 +1,308 @@
+
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser, hasPermission } from "@/lib/auth";
+
+const ADMIN_ROLE_KEY = "ADMIN";
+
+type CreateRoleInput = {
+  key: string;
+  name: string;
+  description?: string | null;
+};
+
+type UpdateRoleInput = {
+  roleId: string;
+  name: string;
+  description?: string | null;
+  permissionKeys: string[];
+};
+
+type AssignRoleInput = {
+  userId: string;
+  roleId: string;
+};
+
+async function requirePermission(permissionKey: string) {
+  const allowed = await hasPermission(permissionKey);
+
+  if (!allowed) {
+    throw new Error("Keine Berechtigung für diese Aktion.");
+  }
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("Du bist nicht angemeldet.");
+  }
+
+  return user;
+}
+
+function validateRequiredString(
+  value: string,
+  fieldName: string,
+): string {
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    throw new Error(`${fieldName} darf nicht leer sein.`);
+  }
+
+  return trimmed;
+}
+
+/**
+ * Erstellt eine neue Rolle.
+ */
+export async function createRole(input: CreateRoleInput) {
+  await requirePermission("roles.create");
+
+  const key = validateRequiredString(
+    input.key,
+    "Rollenschlüssel",
+  ).toUpperCase();
+
+  const name = validateRequiredString(
+    input.name,
+    "Rollenname",
+  );
+
+  if (!/^[A-Z0-9_]+$/.test(key)) {
+    throw new Error(
+      "Der Rollenschlüssel darf nur Großbuchstaben, Zahlen und Unterstriche enthalten.",
+    );
+  }
+
+  if (key === ADMIN_ROLE_KEY) {
+    throw new Error("Der Schlüssel ADMIN ist reserviert.");
+  }
+
+  return prisma.role.create({
+    data: {
+      key,
+      name,
+      description: input.description?.trim() || null,
+      isSystem: false,
+    },
+  });
+}
+
+/**
+ * Ändert eine Rolle und ihre Berechtigungen.
+ */
+export async function updateRole(input: UpdateRoleInput) {
+  await requirePermission("roles.edit");
+
+  const name = validateRequiredString(
+    input.name,
+    "Rollenname",
+  );
+
+  const permissionKeys = [...new Set(input.permissionKeys)];
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.findUnique({
+      where: {
+        id: input.roleId,
+      },
+    });
+
+    if (!role) {
+      throw new Error("Die Rolle wurde nicht gefunden.");
+    }
+
+    if (role.key === ADMIN_ROLE_KEY || role.isSystem) {
+      throw new Error(
+        "Systemrollen können nicht bearbeitet werden.",
+      );
+    }
+
+    const permissions = await tx.permission.findMany({
+      where: {
+        key: {
+          in: permissionKeys,
+        },
+      },
+      select: {
+        id: true,
+        key: true,
+      },
+    });
+
+    if (permissions.length !== permissionKeys.length) {
+      throw new Error(
+        "Mindestens eine angegebene Berechtigung existiert nicht.",
+      );
+    }
+
+    await tx.role.update({
+      where: {
+        id: input.roleId,
+      },
+      data: {
+        name,
+        description: input.description?.trim() || null,
+      },
+    });
+
+    await tx.rolePermission.deleteMany({
+      where: {
+        roleId: input.roleId,
+      },
+    });
+
+    if (permissions.length > 0) {
+      await tx.rolePermission.createMany({
+        data: permissions.map((permission) => ({
+          roleId: input.roleId,
+          permissionId: permission.id,
+        })),
+      });
+    }
+
+    return tx.role.findUniqueOrThrow({
+      where: {
+        id: input.roleId,
+      },
+      include: {
+        permissions: {
+          include: {
+            permission: true,
+          },
+        },
+      },
+    });
+  });
+}
+
+/**
+ * Löscht eine Rolle.
+ */
+export async function deleteRole(roleId: string) {
+  await requirePermission("roles.delete");
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.findUnique({
+      where: {
+        id: roleId,
+      },
+    });
+
+    if (!role) {
+      throw new Error("Die Rolle wurde nicht gefunden.");
+    }
+
+    if (role.key === ADMIN_ROLE_KEY || role.isSystem) {
+      throw new Error(
+        "Systemrollen können nicht gelöscht werden.",
+      );
+    }
+
+    await tx.role.delete({
+      where: {
+        id: roleId,
+      },
+    });
+  });
+}
+
+/**
+ * Weist einem Benutzer eine Rolle zu.
+ * Die Administratorrolle darf niemals manuell vergeben werden.
+ */
+export async function assignRole(input: AssignRoleInput) {
+  const currentUser = await requirePermission("roles.assign");
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.findUnique({
+      where: {
+        id: input.roleId,
+      },
+    });
+
+    if (!role) {
+      throw new Error("Die Rolle wurde nicht gefunden.");
+    }
+
+    if (role.key === ADMIN_ROLE_KEY || role.isSystem) {
+      throw new Error(
+        "Systemrollen dürfen nicht manuell zugewiesen werden.",
+      );
+    }
+
+    const targetUser = await tx.twitchUser.findUnique({
+      where: {
+        id: input.userId,
+      },
+    });
+
+    if (!targetUser) {
+      throw new Error("Der Benutzer wurde nicht gefunden.");
+    }
+
+    return tx.userRole.upsert({
+      where: {
+        userId_roleId: {
+          userId: input.userId,
+          roleId: input.roleId,
+        },
+      },
+      create: {
+        userId: input.userId,
+        roleId: input.roleId,
+        assignedById: currentUser.id,
+      },
+      update: {},
+    });
+  });
+}
+
+/**
+ * Entfernt eine Rollenzuweisung.
+ * Die Administratorrolle darf niemals manuell entzogen werden.
+ */
+export async function unassignRole(input: AssignRoleInput) {
+  await requirePermission("roles.unassign");
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.findUnique({
+      where: {
+        id: input.roleId,
+      },
+    });
+
+    if (!role) {
+      throw new Error("Die Rolle wurde nicht gefunden.");
+    }
+
+    if (role.key === ADMIN_ROLE_KEY || role.isSystem) {
+      throw new Error(
+        "Systemrollen dürfen nicht manuell entzogen werden.",
+      );
+    }
+
+    const assignment = await tx.userRole.findUnique({
+      where: {
+        userId_roleId: {
+          userId: input.userId,
+          roleId: input.roleId,
+        },
+      },
+    });
+
+    if (!assignment) {
+      throw new Error(
+        "Diese Rollenzuweisung existiert nicht.",
+      );
+    }
+
+    await tx.userRole.delete({
+      where: {
+        userId_roleId: {
+          userId: input.userId,
+          roleId: input.roleId,
+        },
+      },
+    });
+  });
+}
