@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import {
   House,
   Gamepad2,
+  Trophy,
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
@@ -32,6 +33,11 @@ const navigationItems = [
     label: "Startseite",
     href: "/",
     icon: House,
+  },
+  {
+    label: "Rangliste",
+    href: "/rangliste",
+    icon: Trophy,
   },
   {
     label: "Spiele",
