@@ -19,6 +19,7 @@ interface CalendarGame {
 interface CalendarStream {
   id: string;
   title: string;
+  description: string | null;
   scheduledAt: string;
   isCancelled: boolean;
   games: CalendarGame[];
@@ -84,6 +85,7 @@ export default function WeekCalendar({
 
   const [isMobile, setIsMobile] = useState(false);
   const [createDate, setCreateDate] = useState<Date | null>(null);
+  const [editStream, setEditStream] = useState<CalendarStream | null>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -135,11 +137,23 @@ export default function WeekCalendar({
   }
 
   function handleCreate(date: Date) {
+    setEditStream(null);
     setCreateDate(date);
+  }
+
+  function handleEdit(stream: CalendarStream) {
+    setCreateDate(null);
+    setEditStream(stream);
+  }
+
+  function handleCancel() {
+    setCreateDate(null);
+    setEditStream(null);
   }
 
   function handleSuccess() {
     setCreateDate(null);
+    setEditStream(null);
     window.location.reload();
   }
 
@@ -357,7 +371,18 @@ export default function WeekCalendar({
                   <div
                     key={stream.id}
                     style={getStreamStyle(stream)}
-                    className={`absolute left-1 right-1 z-10 flex flex-col overflow-hidden rounded-lg border text-xs ${
+                    onDoubleClick={() => handleEdit(stream)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleEdit(stream);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Stream ${stream.title} bearbeiten`}
+                    title="Doppelklicken, um den Stream zu bearbeiten"
+                    className={`absolute left-1 right-1 z-10 flex cursor-pointer flex-col overflow-hidden rounded-lg border text-xs transition hover:ring-2 hover:ring-primary/50 ${
                       stream.isCancelled
                         ? "border-red-500/40 bg-red-500/10 text-red-500"
                         : "border-primary/40 bg-surface text-foreground"
@@ -425,12 +450,22 @@ export default function WeekCalendar({
       <p className="flex items-center gap-2 text-xs text-muted">
         <CalendarDays size={14} />
         Klicke auf einen freien Zeitraum, um einen Stream zu planen.
+        Doppelklicke auf einen Stream, um ihn zu bearbeiten.
       </p>
 
       {createDate && (
         <StreamForm
           initialDate={createDate}
-          onCancel={() => setCreateDate(null)}
+          onCancel={handleCancel}
+          onSuccess={handleSuccess}
+        />
+      )}
+
+      {editStream && (
+        <StreamForm
+          initialDate={new Date(editStream.scheduledAt)}
+          initialStream={editStream}
+          onCancel={handleCancel}
           onSuccess={handleSuccess}
         />
       )}

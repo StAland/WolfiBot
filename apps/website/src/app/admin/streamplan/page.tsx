@@ -30,6 +30,7 @@ async function StreamplanContent() {
   const calendarStreams = streams.map((stream) => ({
     id: stream.id,
     title: stream.title,
+    description: stream.description,
     scheduledAt: stream.scheduledAt.toISOString(),
     isCancelled: stream.isCancelled,
     games: stream.games.map((game) => ({

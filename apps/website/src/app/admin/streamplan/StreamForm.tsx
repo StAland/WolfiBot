@@ -6,6 +6,7 @@ import { Plus, Trash2, X } from "lucide-react";
 import {
   createPlannedStream,
   updatePlannedStream,
+  deletePlannedStream,
 } from "./actions";
 
 interface GameInput {
@@ -86,6 +87,7 @@ export default function StreamForm({
 
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   function updateGame(
     id: string,
@@ -166,6 +168,36 @@ export default function StreamForm({
       setError("Beim Speichern ist ein Fehler aufgetreten.");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!initialStream) return;
+
+    const confirmed = window.confirm(
+      "Möchtest du diesen Stream wirklich unwiderruflich löschen?",
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setIsDeleting(true);
+
+    try {
+      const result = await deletePlannedStream(initialStream.id);
+
+      if (!result.success) {
+        setError(
+          result.error ?? "Der Stream konnte nicht gelöscht werden.",
+        );
+        return;
+      }
+
+      onSuccess();
+    } catch {
+      setError("Beim Löschen ist ein Fehler aufgetreten.");
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -324,27 +356,43 @@ export default function StreamForm({
             </p>
           )}
 
-          <div className="flex justify-end gap-3 border-t border-border pt-4">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={isSaving}
-              className="rounded-lg border border-border px-4 py-2 text-sm transition hover:bg-surface"
-            >
-              Abbrechen
-            </button>
+          <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-4">
+            {initialStream ? (
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={isSaving || isDeleting}
+                className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-500 transition hover:bg-red-500/10 disabled:opacity-50"
+              >
+                <Trash2 size={16} />
+                {isDeleting ? "Wird gelöscht ..." : "Stream löschen"}
+              </button>
+            ) : (
+              <div />
+            )}
 
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-            >
-              {isSaving
-                ? "Wird gespeichert ..."
-                : initialStream
-                  ? "Änderungen speichern"
-                  : "Stream speichern"}
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={isSaving || isDeleting}
+                className="rounded-lg border border-border px-4 py-2 text-sm transition hover:bg-surface"
+              >
+                Abbrechen
+              </button>
+
+              <button
+                type="submit"
+                disabled={isSaving || isDeleting}
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                {isSaving
+                  ? "Wird gespeichert ..."
+                  : initialStream
+                    ? "Änderungen speichern"
+                    : "Stream speichern"}
+              </button>
+            </div>
           </div>
         </form>
       </div>
