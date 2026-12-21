@@ -40,10 +40,10 @@ async function requirePermission(permissionKey: string) {
 }
 
 /**
- * Ermittelt alle effektiven Berechtigungen des aktuellen Benutzers.
+ * Ermittelt alle effektiven Berechtigungen des Benutzers.
  *
- * null bedeutet: Der Benutzer ist Administrator und besitzt
- * automatisch sämtliche Berechtigungen.
+ * null bedeutet, dass der Benutzer Administrator ist
+ * und automatisch sämtliche Berechtigungen besitzt.
  */
 async function getUserPermissionKeys(
   userId: string,
@@ -91,8 +91,7 @@ async function getUserPermissionKeys(
 }
 
 /**
- * Verhindert, dass ein Benutzer Berechtigungen vergibt,
- * die er selbst nicht besitzt.
+ * Prüft, ob der Benutzer alle angegebenen Berechtigungen besitzt.
  */
 function validateGrantablePermissions(
   requestedKeys: string[],
@@ -102,13 +101,17 @@ function validateGrantablePermissions(
     return;
   }
 
-  const forbiddenKeys = requestedKeys.filter(
-    (key) => !ownPermissionKeys.has(key),
-  );
+  const forbiddenKeys = [
+    ...new Set(
+      requestedKeys.filter(
+        (key) => !ownPermissionKeys.has(key),
+      ),
+    ),
+  ];
 
   if (forbiddenKeys.length > 0) {
     throw new Error(
-      `Du darfst folgende Berechtigungen nicht vergeben: ${forbiddenKeys.join(", ")}`,
+      `Du darfst folgende Berechtigungen nicht verwalten: ${forbiddenKeys.join(", ")}`,
     );
   }
 }
@@ -188,9 +191,7 @@ export async function createRole(input: CreateRoleInput) {
     throw new Error("Der Schlüssel ADMIN ist reserviert.");
   }
 
-  const permissionKeys = [
-    ...new Set(input.permissionKeys),
-  ];
+  const permissionKeys = [...new Set(input.permissionKeys)];
 
   return prisma.$transaction(async (tx) => {
     const permissions = await tx.permission.findMany({
@@ -252,6 +253,8 @@ export async function createRole(input: CreateRoleInput) {
 
 /**
  * Ändert eine Rolle und ihre Berechtigungen.
+ * Der Benutzer muss sowohl alle bisherigen als auch alle
+ * künftig zugewiesenen Berechtigungen selbst besitzen.
  */
 export async function updateRole(input: UpdateRoleInput) {
   const currentUser = await requirePermission("roles.edit");
@@ -269,6 +272,17 @@ export async function updateRole(input: UpdateRoleInput) {
       where: {
         id: input.roleId,
       },
+      include: {
+        permissions: {
+          select: {
+            permission: {
+              select: {
+                key: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!role) {
@@ -280,6 +294,20 @@ export async function updateRole(input: UpdateRoleInput) {
         "Systemrollen können nicht bearbeitet werden.",
       );
     }
+
+    const existingPermissionKeys = role.permissions.map(
+      (item) => item.permission.key,
+    );
+
+    validateGrantablePermissions(
+      existingPermissionKeys,
+      ownPermissionKeys,
+    );
+
+    validateGrantablePermissions(
+      permissionKeys,
+      ownPermissionKeys,
+    );
 
     const permissions = await tx.permission.findMany({
       where: {
@@ -300,11 +328,6 @@ export async function updateRole(input: UpdateRoleInput) {
         "Mindestens eine angegebene Berechtigung existiert nicht.",
       );
     }
-
-    validateGrantablePermissions(
-      permissionKeys,
-      ownPermissionKeys,
-    );
 
     validatePermissionDependencies(
       permissions,
@@ -353,14 +376,27 @@ export async function updateRole(input: UpdateRoleInput) {
 
 /**
  * Löscht eine Rolle.
+ * Der Benutzer muss sämtliche Berechtigungen der Rolle besitzen.
  */
 export async function deleteRole(roleId: string) {
-  await requirePermission("roles.delete");
+  const currentUser = await requirePermission("roles.delete");
+  const ownPermissionKeys = await getUserPermissionKeys(currentUser.id);
 
   return prisma.$transaction(async (tx) => {
     const role = await tx.role.findUnique({
       where: {
         id: roleId,
+      },
+      include: {
+        permissions: {
+          select: {
+            permission: {
+              select: {
+                key: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -373,6 +409,15 @@ export async function deleteRole(roleId: string) {
         "Systemrollen können nicht gelöscht werden.",
       );
     }
+
+    const rolePermissionKeys = role.permissions.map(
+      (item) => item.permission.key,
+    );
+
+    validateGrantablePermissions(
+      rolePermissionKeys,
+      ownPermissionKeys,
+    );
 
     await tx.role.delete({
       where: {
@@ -459,15 +504,28 @@ export async function assignRole(input: AssignRoleInput) {
 
 /**
  * Entfernt eine Rollenzuweisung.
+ * Der Benutzer muss sämtliche Berechtigungen der Rolle besitzen.
  * Die Administratorrolle darf niemals manuell entzogen werden.
  */
 export async function unassignRole(input: AssignRoleInput) {
-  await requirePermission("roles.unassign");
+  const currentUser = await requirePermission("roles.unassign");
+  const ownPermissionKeys = await getUserPermissionKeys(currentUser.id);
 
   return prisma.$transaction(async (tx) => {
     const role = await tx.role.findUnique({
       where: {
         id: input.roleId,
+      },
+      include: {
+        permissions: {
+          select: {
+            permission: {
+              select: {
+                key: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -480,6 +538,15 @@ export async function unassignRole(input: AssignRoleInput) {
         "Systemrollen dürfen nicht manuell entzogen werden.",
       );
     }
+
+    const rolePermissionKeys = role.permissions.map(
+      (item) => item.permission.key,
+    );
+
+    validateGrantablePermissions(
+      rolePermissionKeys,
+      ownPermissionKeys,
+    );
 
     const assignment = await tx.userRole.findUnique({
       where: {
@@ -509,15 +576,27 @@ export async function unassignRole(input: AssignRoleInput) {
 
 /**
  * Deaktiviert eine Rolle.
- * Die Administratorrolle und andere Systemrollen sind geschützt.
+ * Der Benutzer muss sämtliche Berechtigungen der Rolle besitzen.
  */
 export async function deactivateRole(roleId: string) {
-  await requirePermission("roles.disable");
+  const currentUser = await requirePermission("roles.disable");
+  const ownPermissionKeys = await getUserPermissionKeys(currentUser.id);
 
   return prisma.$transaction(async (tx) => {
     const role = await tx.role.findUnique({
       where: {
         id: roleId,
+      },
+      include: {
+        permissions: {
+          select: {
+            permission: {
+              select: {
+                key: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -535,6 +614,15 @@ export async function deactivateRole(roleId: string) {
       throw new Error("Die Rolle ist bereits deaktiviert.");
     }
 
+    const rolePermissionKeys = role.permissions.map(
+      (item) => item.permission.key,
+    );
+
+    validateGrantablePermissions(
+      rolePermissionKeys,
+      ownPermissionKeys,
+    );
+
     return tx.role.update({
       where: {
         id: roleId,
@@ -546,12 +634,9 @@ export async function deactivateRole(roleId: string) {
   });
 }
 
-
 /**
  * Aktiviert eine zuvor deaktivierte Rolle.
- *
- * Ein Benutzer darf nur Rollen aktivieren, deren sämtliche
- * Berechtigungen er selbst effektiv besitzt.
+ * Der Benutzer muss sämtliche Berechtigungen der Rolle besitzen.
  */
 export async function activateRole(roleId: string) {
   const currentUser = await requirePermission("roles.enable");
@@ -611,4 +696,3 @@ export async function activateRole(roleId: string) {
     });
   });
 }
-
