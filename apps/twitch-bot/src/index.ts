@@ -15,8 +15,10 @@ import {
   saveStream,
   syncStreamCategory,
 } from "./stream.js";
+import { syncMissingProfileImages } from "./profile-sync.js";
 
 const POLLING_INTERVAL = 60_000;
+const PROFILE_SYNC_INTERVAL = 24 * 60 * 60 * 1000;
 
 async function closeStream(streamId: string) {
   const endedAt = new Date();
@@ -51,6 +53,20 @@ async function main() {
 
     console.log("Twitch-Authentifizierung erfolgreich!");
     console.log(`Bot-Twitch-ID: ${userId}`);
+
+    // Fehlende Twitch-Profilbilder synchronisieren
+    try {
+      await syncMissingProfileImages();
+    } catch (error) {
+      console.error(
+        "Twitch-Profilbilder konnten nicht synchronisiert werden:",
+        error,
+      );
+
+      console.log(
+        "Der Bot wird ohne Profilbild-Synchronisierung fortgesetzt.",
+      );
+    }
 
     // Twitch-Kanal über die Twitch-API ermitteln
     const twitchChannel = await getChannelUser();
