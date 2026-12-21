@@ -54,17 +54,13 @@ async function main() {
     console.log("Twitch-Authentifizierung erfolgreich!");
     console.log(`Bot-Twitch-ID: ${userId}`);
 
-    // Fehlende Twitch-Profilbilder synchronisieren
+    // Twitch-Profilbilder beim Start synchronisieren
     try {
       await syncMissingProfileImages();
     } catch (error) {
       console.error(
         "Twitch-Profilbilder konnten nicht synchronisiert werden:",
         error,
-      );
-
-      console.log(
-        "Der Bot wird ohne Profilbild-Synchronisierung fortgesetzt.",
       );
     }
 
@@ -132,6 +128,9 @@ async function main() {
 
     console.log("Verbindung zum Twitch-Chat wird hergestellt...");
 
+    // Zeitpunkt der letzten Profilbild-Synchronisierung
+    let lastProfileSync = Date.now();
+
     async function checkStream() {
       const stream = await getChannelStream();
 
@@ -174,6 +173,24 @@ async function main() {
 
         if (error instanceof Error) {
           console.error(error.message);
+        }
+      }
+
+      // Twitch-Profilbilder alle 24 Stunden synchronisieren
+      if (Date.now() - lastProfileSync >= PROFILE_SYNC_INTERVAL) {
+        try {
+          console.log(
+            "Starte planmäßige Twitch-Profilbild-Synchronisierung...",
+          );
+
+          await syncMissingProfileImages();
+
+          lastProfileSync = Date.now();
+        } catch (error) {
+          console.error(
+            "Fehler bei der planmäßigen Profilbild-Synchronisierung:",
+            error,
+          );
         }
       }
 
