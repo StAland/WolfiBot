@@ -153,11 +153,7 @@ export default function RoleForm({
         return;
       }
 
-      setKey("");
-      setName("");
-      setDescription("");
-      setSelectedKeys([]);
-      setSuccess("Die Rolle wurde erfolgreich erstellt.");
+      onCancel();
     });
   }
 

@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,6 +10,7 @@ import {
 import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import RoleCreation from "./RoleCreation";
+import RoleDeleteButton from "./RoleDeleteButton";
 
 async function RolesContent() {
   const canView = await hasPermission("roles.view");
@@ -19,7 +19,12 @@ async function RolesContent() {
     redirect("/");
   }
 
-  const [roles, permissions, canCreate] = await Promise.all([
+  const [
+    roles,
+    permissions,
+    canCreate,
+    canDelete,
+  ] = await Promise.all([
     prisma.role.findMany({
       orderBy: [
         {
@@ -53,6 +58,7 @@ async function RolesContent() {
       },
     }),
     hasPermission("roles.create"),
+    hasPermission("roles.delete"),
   ]);
 
   const roleList = (
@@ -105,16 +111,25 @@ async function RolesContent() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-4 text-sm text-muted">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2 text-sm text-muted">
                 <Users size={16} />
                 {role.users.length} Benutzer
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 text-sm text-muted">
                 <KeyRound size={16} />
                 {role.permissions.length} Berechtigungen
               </div>
+
+              {canDelete &&
+                !role.isSystem &&
+                role.key !== "ADMIN" && (
+                  <RoleDeleteButton
+                    roleId={role.id}
+                    roleName={role.name}
+                  />
+                )}
             </div>
           </div>
         </article>
