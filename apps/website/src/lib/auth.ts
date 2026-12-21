@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 
 const SESSION_COOKIE_NAME = "wolfiachievements_session";
+const ADMIN_ROLE_KEY = "ADMIN";
 
 export async function getCurrentUser() {
   const cookieStore = await cookies();
@@ -70,7 +71,9 @@ export async function hasPermission(
   });
 
   // Administratoren besitzen automatisch alle Berechtigungen.
-  if (userRoles.some(({ role }) => role.key === "ADMIN")) {
+  if (
+    userRoles.some(({ role }) => role.key === ADMIN_ROLE_KEY)
+  ) {
     return true;
   }
 
@@ -95,13 +98,45 @@ export async function hasPermission(
 export async function isAdmin() {
   const user = await getCurrentUser();
 
-  return user?.isAdmin === true;
+  if (!user) {
+    return false;
+  }
+
+  const adminRole = await prisma.userRole.findUnique({
+    where: {
+      userId_roleId: {
+        userId: user.id,
+        roleId: "system-role-admin",
+      },
+    },
+    select: {
+      userId: true,
+    },
+  });
+
+  return adminRole !== null;
 }
 
 export async function requireAdmin() {
   const user = await getCurrentUser();
 
-  if (!user || !user.isAdmin) {
+  if (!user) {
+    return null;
+  }
+
+  const adminRole = await prisma.userRole.findUnique({
+    where: {
+      userId_roleId: {
+        userId: user.id,
+        roleId: "system-role-admin",
+      },
+    },
+    select: {
+      userId: true,
+    },
+  });
+
+  if (!adminRole) {
     return null;
   }
 
