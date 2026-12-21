@@ -1,13 +1,15 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   CalendarDays,
+  GripVertical,
 } from "lucide-react";
 import StreamForm from "./StreamForm";
+import { updatePlannedStream } from "./actions";
 
 interface CalendarGame {
   id: string;
@@ -29,9 +31,17 @@ interface WeekCalendarProps {
   streams: CalendarStream[];
 }
 
+interface DragState {
+  pointerId: number;
+  startY: number;
+  stream: CalendarStream;
+  deltaMinutes: number;
+}
+
 const START_HOUR = 0;
 const END_HOUR = 24;
 const HOUR_HEIGHT = 64;
+const SNAP_MINUTES = 15;
 
 function getMonday(date: Date) {
   const result = new Date(date);
@@ -65,16 +75,99 @@ function formatDate(date: Date) {
   }).format(date);
 }
 
-function formatTime(date: Date) {
-  return new Intl.DateTimeFormat("de-DE", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+function shiftDate(date: string, minutes: number) {
+  return new Date(
+    new Date(date).getTime() + minutes * 60 * 1000,
+  ).toISOString();
+}
+
+function shiftStream(
+  stream: CalendarStream,
+  deltaMinutes: number,
+): CalendarStream {
+  return {
+    ...stream,
+    scheduledAt: shiftDate(stream.scheduledAt, deltaMinutes),
+    games: stream.games.map((game) => ({
+      ...game,
+      startsAt: shiftDate(game.startsAt, deltaMinutes),
+      endsAt: shiftDate(game.endsAt, deltaMinutes),
+    })),
+  };
+}
+
+function getStreamTimes(stream: CalendarStream) {
+  if (stream.games.length === 0) {
+    const start = new Date(stream.scheduledAt);
+
+    return {
+      start,
+      end: new Date(start.getTime() + 2 * 60 * 60 * 1000),
+    };
+  }
+
+  const starts = stream.games.map(
+    (game) => new Date(game.startsAt).getTime(),
+  );
+
+  const ends = stream.games.map(
+    (game) => new Date(game.endsAt).getTime(),
+  );
+
+  return {
+    start: new Date(Math.min(...starts)),
+    end: new Date(Math.max(...ends)),
+  };
+}
+
+function getDayBounds(day: Date) {
+  const start = new Date(day);
+  start.setHours(0, 0, 0, 0);
+
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+
+  return { start, end };
+}
+
+function getStreamSegmentStyle(
+  stream: CalendarStream,
+  day: Date,
+) {
+  const { start, end } = getStreamTimes(stream);
+  const { start: dayStart, end: dayEnd } = getDayBounds(day);
+
+  const segmentStart = new Date(
+    Math.max(start.getTime(), dayStart.getTime()),
+  );
+
+  const segmentEnd = new Date(
+    Math.min(end.getTime(), dayEnd.getTime()),
+  );
+
+  const startMinutes =
+    segmentStart.getHours() * 60 + segmentStart.getMinutes();
+
+  const durationMinutes =
+    (segmentEnd.getTime() - segmentStart.getTime()) / 60000;
+
+  const top = (startMinutes / 60) * HOUR_HEIGHT;
+  const height = Math.max(
+    (durationMinutes / 60) * HOUR_HEIGHT,
+    2,
+  );
+
+  return {
+    top: `${top}px`,
+    height: `${height}px`,
+  };
 }
 
 export default function WeekCalendar({
   streams,
 }: WeekCalendarProps) {
+  const [calendarStreams, setCalendarStreams] = useState(streams);
+
   const [currentWeek, setCurrentWeek] = useState(() =>
     getMonday(new Date()),
   );
@@ -86,6 +179,20 @@ export default function WeekCalendar({
   const [isMobile, setIsMobile] = useState(false);
   const [createDate, setCreateDate] = useState<Date | null>(null);
   const [editStream, setEditStream] = useState<CalendarStream | null>(null);
+
+  const [dragPreview, setDragPreview] = useState<{
+    streamId: string;
+    deltaMinutes: number;
+  } | null>(null);
+
+  const [isSavingDrag, setIsSavingDrag] = useState(false);
+
+  const dragRef = useRef<DragState | null>(null);
+  const lastDragRef = useRef(false);
+
+  useEffect(() => {
+    setCalendarStreams(streams);
+  }, [streams]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -157,58 +264,194 @@ export default function WeekCalendar({
     window.location.reload();
   }
 
-  function getStreamTimes(stream: CalendarStream) {
-    if (stream.games.length > 0) {
-      const starts = stream.games.map(
-        (game) => new Date(game.startsAt).getTime(),
-      );
+  function getDisplayStreams() {
+    return calendarStreams.map((stream) => {
+      if (dragPreview?.streamId !== stream.id) {
+        return stream;
+      }
 
-      const ends = stream.games.map(
-        (game) => new Date(game.endsAt).getTime(),
-      );
-
-      return {
-        start: new Date(Math.min(...starts)),
-        end: new Date(Math.max(...ends)),
-      };
-    }
-
-    const start = new Date(stream.scheduledAt);
-
-    return {
-      start,
-      end: new Date(start.getTime() + 2 * 60 * 60 * 1000),
-    };
-  }
-
-  function getStreamStyle(stream: CalendarStream) {
-    const { start, end } = getStreamTimes(stream);
-
-    const startMinutes =
-      start.getHours() * 60 + start.getMinutes();
-
-    const endMinutes =
-      end.getHours() * 60 + end.getMinutes();
-
-    const top =
-      ((startMinutes - START_HOUR * 60) / 60) *
-      HOUR_HEIGHT;
-
-    const height = Math.max(
-      ((endMinutes - startMinutes) / 60) * HOUR_HEIGHT,
-      32,
-    );
-
-    return {
-      top: `${Math.max(top, 0)}px`,
-      height: `${height}px`,
-    };
+      return shiftStream(stream, dragPreview.deltaMinutes);
+    });
   }
 
   function getDayStreams(day: Date) {
-    return streams.filter((stream) =>
-      sameDay(new Date(stream.scheduledAt), day),
+    const { start: dayStart, end: dayEnd } = getDayBounds(day);
+
+    return getDisplayStreams().filter((stream) => {
+      const { start, end } = getStreamTimes(stream);
+
+      return (
+        start.getTime() < dayEnd.getTime() &&
+        end.getTime() > dayStart.getTime()
+      );
+    });
+  }
+
+  function getDayGames(stream: CalendarStream, day: Date) {
+    const { start: dayStart, end: dayEnd } = getDayBounds(day);
+
+    return [...stream.games]
+      .filter((game) => {
+        const gameStart = new Date(game.startsAt);
+        const gameEnd = new Date(game.endsAt);
+
+        return (
+          gameStart.getTime() < dayEnd.getTime() &&
+          gameEnd.getTime() > dayStart.getTime()
+        );
+      })
+      .sort(
+        (a, b) =>
+          new Date(a.startsAt).getTime() -
+          new Date(b.startsAt).getTime(),
+      );
+  }
+
+  function getGameDurationForDay(
+    game: CalendarGame,
+    day: Date,
+  ) {
+    const { start: dayStart, end: dayEnd } = getDayBounds(day);
+
+    const gameStart = new Date(game.startsAt);
+    const gameEnd = new Date(game.endsAt);
+
+    const visibleStart = Math.max(
+      gameStart.getTime(),
+      dayStart.getTime(),
     );
+
+    const visibleEnd = Math.min(
+      gameEnd.getTime(),
+      dayEnd.getTime(),
+    );
+
+    return Math.max(visibleEnd - visibleStart, 1);
+  }
+
+  function handlePointerDown(
+    event: React.PointerEvent<HTMLDivElement>,
+    stream: CalendarStream,
+  ) {
+    if (event.button !== 0 || isSavingDrag) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    lastDragRef.current = false;
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      stream,
+      deltaMinutes: 0,
+    };
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
+    const drag = dragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const difference = event.clientY - drag.startY;
+
+    if (Math.abs(difference) > 3) {
+      lastDragRef.current = true;
+    }
+
+    const rawMinutes =
+      (difference / HOUR_HEIGHT) * 60;
+
+    const deltaMinutes =
+      Math.round(rawMinutes / SNAP_MINUTES) * SNAP_MINUTES;
+
+    drag.deltaMinutes = deltaMinutes;
+
+    setDragPreview({
+      streamId: drag.stream.id,
+      deltaMinutes,
+    });
+  }
+
+  async function handlePointerUp(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
+    const drag = dragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+
+    const deltaMinutes = drag.deltaMinutes;
+
+    if (deltaMinutes === 0) {
+      setDragPreview(null);
+      return;
+    }
+
+    setIsSavingDrag(true);
+
+    try {
+      const movedStream = shiftStream(
+        drag.stream,
+        deltaMinutes,
+      );
+
+      const result = await updatePlannedStream({
+        plannedStreamId: movedStream.id,
+        scheduledAt: movedStream.scheduledAt,
+        title: movedStream.title,
+        description: movedStream.description ?? "",
+        games: movedStream.games.map((game) => ({
+          name: game.name,
+          startsAt: game.startsAt,
+          endsAt: game.endsAt,
+        })),
+      });
+
+      if (!result.success) {
+        setDragPreview(null);
+
+        window.alert(
+          result.error ?? "Der Stream konnte nicht verschoben werden.",
+        );
+
+        return;
+      }
+
+      setCalendarStreams((current) =>
+        current.map((stream) =>
+          stream.id === movedStream.id
+            ? movedStream
+            : stream,
+        ),
+      );
+
+      setDragPreview(null);
+    } catch {
+      setDragPreview(null);
+
+      window.alert(
+        "Beim Verschieben des Streams ist ein Fehler aufgetreten.",
+      );
+    } finally {
+      setIsSavingDrag(false);
+    }
+  }
+
+  function handlePointerCancel(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
+    const drag = dragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+    setDragPreview(null);
   }
 
   return (
@@ -352,26 +595,29 @@ export default function WeekCalendar({
               )}
 
               {getDayStreams(day).map((stream) => {
-                const { start, end } = getStreamTimes(stream);
+                const sortedGames = getDayGames(stream, day);
 
-                if (
-                  end.getHours() < START_HOUR ||
-                  start.getHours() >= END_HOUR
-                ) {
-                  return null;
-                }
-
-                const sortedGames = [...stream.games].sort(
-                  (a, b) =>
-                    new Date(a.startsAt).getTime() -
-                    new Date(b.startsAt).getTime(),
-                );
+                const isDragging =
+                  dragPreview?.streamId === stream.id;
 
                 return (
                   <div
-                    key={stream.id}
-                    style={getStreamStyle(stream)}
-                    onDoubleClick={() => handleEdit(stream)}
+                    key={`${stream.id}-${day.toISOString()}`}
+                    style={getStreamSegmentStyle(stream, day)}
+                    onPointerDown={(event) =>
+                      handlePointerDown(event, stream)
+                    }
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerCancel}
+                    onDoubleClick={() => {
+                      if (lastDragRef.current) {
+                        lastDragRef.current = false;
+                        return;
+                      }
+
+                      handleEdit(stream);
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
@@ -380,9 +626,13 @@ export default function WeekCalendar({
                     }}
                     role="button"
                     tabIndex={0}
-                    aria-label={`Stream ${stream.title} bearbeiten`}
-                    title="Doppelklicken, um den Stream zu bearbeiten"
-                    className={`absolute left-1 right-1 z-10 flex cursor-pointer flex-col overflow-hidden rounded-lg border text-xs transition hover:ring-2 hover:ring-primary/50 ${
+                    aria-label={`Stream ${stream.title} verschieben oder bearbeiten`}
+                    title="Ziehen zum Verschieben · Doppelklicken zum Bearbeiten"
+                    className={`absolute left-1 right-1 z-10 flex touch-none cursor-grab flex-col overflow-hidden rounded-lg border text-xs transition hover:ring-2 hover:ring-primary/50 active:cursor-grabbing ${
+                      isDragging
+                        ? "z-20 opacity-80 shadow-xl ring-2 ring-primary"
+                        : ""
+                    } ${
                       stream.isCancelled
                         ? "border-red-500/40 bg-red-500/10 text-red-500"
                         : "border-primary/40 bg-surface text-foreground"
@@ -391,14 +641,6 @@ export default function WeekCalendar({
                     {sortedGames.length > 0 ? (
                       <div className="flex min-h-0 flex-1 flex-col">
                         {sortedGames.map((game, index) => {
-                          const gameStart = new Date(game.startsAt);
-                          const gameEnd = new Date(game.endsAt);
-
-                          const duration = Math.max(
-                            gameEnd.getTime() - gameStart.getTime(),
-                            1,
-                          );
-
                           const normalColors = [
                             "bg-blue-500/40",
                             "bg-indigo-500/40",
@@ -412,7 +654,7 @@ export default function WeekCalendar({
                             <div
                               key={game.id}
                               style={{
-                                flexGrow: duration,
+                                flexGrow: getGameDurationForDay(game, day),
                                 flexBasis: 0,
                               }}
                               className={`flex min-h-0 flex-col justify-center overflow-hidden px-2 py-1 ${backgroundColor} ${
@@ -439,6 +681,10 @@ export default function WeekCalendar({
                         Abgesagt
                       </div>
                     )}
+
+                    <div className="absolute right-1 top-1 opacity-40">
+                      <GripVertical size={14} />
+                    </div>
                   </div>
                 );
               })}
@@ -449,8 +695,9 @@ export default function WeekCalendar({
 
       <p className="flex items-center gap-2 text-xs text-muted">
         <CalendarDays size={14} />
-        Klicke auf einen freien Zeitraum, um einen Stream zu planen.
+        Ziehe einen Stream zum Verschieben in 15-Minuten-Schritten.
         Doppelklicke auf einen Stream, um ihn zu bearbeiten.
+        {isSavingDrag && " Änderungen werden gespeichert ..."}
       </p>
 
       {createDate && (
