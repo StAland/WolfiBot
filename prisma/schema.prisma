@@ -17,11 +17,11 @@ model TwitchChannel {
   displayName String
   createdAt   DateTime @default(now())
 
-  streams                 Stream[]
-  achievements            Achievement[]
-  achievementGroups       AchievementGroup[]
+  streams           Stream[]
+  achievements      Achievement[]
+  achievementGroups AchievementGroup[]
   channelPointRedemptions ChannelPointRedemption[]
-  channelAuth             TwitchChannelAuth?
+  channelAuth TwitchChannelAuth?
 }
 
 model TwitchUser {
@@ -38,25 +38,24 @@ model TwitchUser {
   achievementsOptOut       Boolean   @default(false)
   createdAt                DateTime  @default(now())
 
-  chatActivities          ChatActivity[]
-  userAchievements        UserAchievement[]
-  channelPointRedemptions ChannelPointRedemption[]
+  chatActivities           ChatActivity[]
+  userAchievements         UserAchievement[]
+  channelPointRedemptions  ChannelPointRedemption[]
   userSessions            UserSession[]
 }
 
 model Stream {
   id        String    @id @default(cuid())
   twitchId  String    @unique
-  title     String?
   startedAt DateTime
   endedAt   DateTime?
   channelId String
 
-  channel                 TwitchChannel            @relation(fields: [channelId], references: [id])
-  chatActivities          ChatActivity[]
-  categorySessions        StreamCategorySession[]
+  channel          TwitchChannel       @relation(fields: [channelId], references: [id])
+  chatActivities   ChatActivity[]
+  categorySessions StreamCategorySession[]
   channelPointRedemptions ChannelPointRedemption[]
-  titleSessions           StreamTitleSession[]
+  titleSessions StreamTitleSession[]
 }
 
 model StreamTitleSession {
@@ -101,7 +100,7 @@ model Achievement {
   announceInTwitch  Boolean @default(true)
   announceInDiscord Boolean @default(true)
 
-  channel          TwitchChannel     @relation(fields: [channelId], references: [id])
+  channel          TwitchChannel      @relation(fields: [channelId], references: [id])
   userAchievements UserAchievement[]
   group            AchievementGroup? @relation(fields: [groupId], references: [id])
 
@@ -151,16 +150,16 @@ model StreamCategorySession {
 }
 
 model ChannelPointRedemption {
-  id          String   @id
-  userId      String
-  channelId   String
-  streamId    String?
-  rewardId    String
-  rewardTitle String
-  cost        Int
-  status      String
-  redeemedAt  DateTime
-  createdAt   DateTime @default(now())
+  id              String   @id
+  userId          String
+  channelId       String
+  streamId        String?
+  rewardId        String
+  rewardTitle     String
+  cost            Int
+  status          String
+  redeemedAt      DateTime
+  createdAt       DateTime @default(now())
 
   user    TwitchUser    @relation(fields: [userId], references: [id])
   channel TwitchChannel @relation(fields: [channelId], references: [id])
@@ -170,6 +169,7 @@ model ChannelPointRedemption {
   @@index([channelId, redeemedAt])
   @@index([streamId])
 }
+
 
 model TwitchChannelAuth {
   id           String   @id @default(cuid())
