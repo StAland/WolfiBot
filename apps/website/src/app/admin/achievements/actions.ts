@@ -23,9 +23,128 @@ interface CreateAchievementInput {
   target: number;
 }
 
+interface UpdateAchievementGroupInput {
+  groupId: string;
+  name: string;
+  description: string;
+}
+
+const MAX_ID_LENGTH = 128;
+const MAX_NAME_LENGTH = 100;
+const MAX_DESCRIPTION_LENGTH = 2000;
+const MAX_TARGET = 2_147_483_647;
+
+function isObject(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
+function validateId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length <= MAX_ID_LENGTH
+  );
+}
+
+function validateText(
+  value: unknown,
+  maxLength: number,
+  required = true,
+): value is string {
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  const trimmed = value.trim();
+
+  if (required && !trimmed) {
+    return false;
+  }
+
+  return trimmed.length <= maxLength;
+}
+
+function validateTarget(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= 1 &&
+    value <= MAX_TARGET
+  );
+}
+
+function validateBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+function validateUpdateAchievementInput(
+  input: unknown,
+): input is UpdateAchievementInput {
+  if (!isObject(input)) {
+    return false;
+  }
+
+  return (
+    validateId(input.achievementId) &&
+    validateText(input.name, MAX_NAME_LENGTH) &&
+    validateText(input.description, MAX_DESCRIPTION_LENGTH) &&
+    validateTarget(input.target) &&
+    validateBoolean(input.isActive) &&
+    validateBoolean(input.showOnProfile) &&
+    validateBoolean(input.announceInTwitch) &&
+    validateBoolean(input.announceInDiscord)
+  );
+}
+
+function validateCreateAchievementInput(
+  input: unknown,
+): input is CreateAchievementInput {
+  if (!isObject(input)) {
+    return false;
+  }
+
+  return (
+    validateId(input.groupId) &&
+    validateText(input.name, MAX_NAME_LENGTH) &&
+    validateText(input.description, MAX_DESCRIPTION_LENGTH) &&
+    validateTarget(input.target)
+  );
+}
+
+function validateUpdateAchievementGroupInput(
+  input: unknown,
+): input is UpdateAchievementGroupInput {
+  if (!isObject(input)) {
+    return false;
+  }
+
+  return (
+    validateId(input.groupId) &&
+    validateText(input.name, MAX_NAME_LENGTH) &&
+    validateText(
+      input.description,
+      MAX_DESCRIPTION_LENGTH,
+      false,
+    )
+  );
+}
+
 export async function updateAchievement(
   input: UpdateAchievementInput,
 ) {
+  if (!validateUpdateAchievementInput(input)) {
+    return {
+      success: false,
+      error: "Bitte überprüfe deine Eingaben.",
+    };
+  }
+
   const canEdit = await hasPermission("achievements.edit");
 
   if (!canEdit) {
@@ -37,24 +156,7 @@ export async function updateAchievement(
 
   const name = input.name.trim();
   const description = input.description.trim();
-  const target = Number(input.target);
-
-  if (
-    !input.achievementId ||
-    !name ||
-    !description ||
-    !Number.isInteger(target) ||
-    target < 1 ||
-    typeof input.isActive !== "boolean" ||
-    typeof input.showOnProfile !== "boolean" ||
-    typeof input.announceInTwitch !== "boolean" ||
-    typeof input.announceInDiscord !== "boolean"
-  ) {
-    return {
-      success: false,
-      error: "Bitte überprüfe deine Eingaben.",
-    };
-  }
+  const target = input.target;
 
   const channel = await prisma.twitchChannel.findUnique({
     where: {
@@ -165,15 +267,16 @@ export async function updateAchievement(
   };
 }
 
-interface UpdateAchievementGroupInput {
-  groupId: string;
-  name: string;
-  description: string;
-}
-
 export async function updateAchievementGroup(
   input: UpdateAchievementGroupInput,
 ) {
+  if (!validateUpdateAchievementGroupInput(input)) {
+    return {
+      success: false,
+      error: "Bitte überprüfe deine Eingaben.",
+    };
+  }
+
   const canEdit = await hasPermission("achievements.edit");
 
   if (!canEdit) {
@@ -185,13 +288,6 @@ export async function updateAchievementGroup(
 
   const name = input.name.trim();
   const description = input.description.trim();
-
-  if (!input.groupId || !name) {
-    return {
-      success: false,
-      error: "Bitte gib einen Kategorienamen ein.",
-    };
-  }
 
   const channel = await prisma.twitchChannel.findUnique({
     where: {
@@ -237,6 +333,13 @@ export async function updateAchievementGroup(
 export async function createAchievement(
   input: CreateAchievementInput,
 ) {
+  if (!validateCreateAchievementInput(input)) {
+    return {
+      success: false,
+      error: "Bitte überprüfe deine Eingaben.",
+    };
+  }
+
   const canCreate = await hasPermission("achievements.create");
 
   if (!canCreate) {
@@ -248,20 +351,7 @@ export async function createAchievement(
 
   const name = input.name.trim();
   const description = input.description.trim();
-  const target = Number(input.target);
-
-  if (
-    !input.groupId ||
-    !name ||
-    !description ||
-    !Number.isInteger(target) ||
-    target < 1
-  ) {
-    return {
-      success: false,
-      error: "Bitte überprüfe deine Eingaben.",
-    };
-  }
+  const target = input.target;
 
   const channel = await prisma.twitchChannel.findUnique({
     where: {

@@ -23,40 +23,119 @@ interface UpdatePlannedStreamInput extends PlannedStreamInput {
 }
 
 const MIN_GAME_DURATION = 15 * 60 * 1000;
+const MAX_GAMES = 30;
+const MAX_TITLE_LENGTH = 150;
+const MAX_GAME_NAME_LENGTH = 100;
+const MAX_DESCRIPTION_LENGTH = 2000;
+const MAX_ID_LENGTH = 128;
 
-function validateInput(input: PlannedStreamInput) {
-  const scheduledAt = new Date(input.scheduledAt);
+function isObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
 
+function validateId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length <= MAX_ID_LENGTH
+  );
+}
+
+function validateText(
+  value: unknown,
+  maxLength: number,
+  required = true,
+): value is string {
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  const trimmed = value.trim();
+
+  if (required && trimmed.length === 0) {
+    return false;
+  }
+
+  return trimmed.length <= maxLength;
+}
+
+function validateDate(value: unknown): Date | null {
   if (
-    !input.title?.trim() ||
-    input.title.trim().length > 150 ||
-    Number.isNaN(scheduledAt.getTime()) ||
-    !Array.isArray(input.games) ||
-    input.games.length < 1 ||
-    input.games.length > 30
+    typeof value !== "string" ||
+    value.trim().length === 0
   ) {
     return null;
   }
 
-  const games = [];
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return date;
+}
+
+function validateInput(input: unknown) {
+  if (!isObject(input)) {
+    return null;
+  }
+
+  if (
+    !validateText(input.title, MAX_TITLE_LENGTH) ||
+    !validateText(
+      input.description,
+      MAX_DESCRIPTION_LENGTH,
+      false,
+    ) ||
+    !Array.isArray(input.games) ||
+    input.games.length < 1 ||
+    input.games.length > MAX_GAMES
+  ) {
+    return null;
+  }
+
+  const scheduledAt = validateDate(input.scheduledAt);
+
+  if (!scheduledAt) {
+    return null;
+  }
+
+  const games: {
+    name: string;
+    startsAt: Date;
+    endsAt: Date;
+  }[] = [];
 
   for (const game of input.games) {
-    const name = game.name?.trim();
-    const startsAt = new Date(game.startsAt);
-    const endsAt = new Date(game.endsAt);
+    if (!isObject(game)) {
+      return null;
+    }
+
+    if (!validateText(game.name, MAX_GAME_NAME_LENGTH)) {
+      return null;
+    }
+
+    const startsAt = validateDate(game.startsAt);
+    const endsAt = validateDate(game.endsAt);
+
+    if (!startsAt || !endsAt) {
+      return null;
+    }
 
     if (
-      !name ||
-      name.length > 100 ||
-      Number.isNaN(startsAt.getTime()) ||
-      Number.isNaN(endsAt.getTime()) ||
-      endsAt.getTime() - startsAt.getTime() < MIN_GAME_DURATION
+      endsAt.getTime() - startsAt.getTime() <
+      MIN_GAME_DURATION
     ) {
       return null;
     }
 
     games.push({
-      name,
+      name: game.name.trim(),
       startsAt,
       endsAt,
     });
@@ -83,7 +162,7 @@ function validateInput(input: PlannedStreamInput) {
   return {
     scheduledAt,
     title: input.title.trim(),
-    description: input.description?.trim().slice(0, 2000) || null,
+    description: input.description.trim() || null,
     games,
   };
 }
@@ -93,23 +172,27 @@ function revalidateStreamplan() {
   revalidatePath("/streamplan");
 }
 
+function invalidInputResponse() {
+  return {
+    success: false,
+    error:
+      "Bitte überprüfe deine Eingaben. Spiele müssen mindestens 15 Minuten dauern und lückenlos aufeinanderfolgen.",
+  };
+}
+
 export async function createPlannedStream(
   input: PlannedStreamInput,
 ) {
+  const data = validateInput(input);
+
+  if (!data) {
+    return invalidInputResponse();
+  }
+
   const canCreate = await hasPermission("streamplan.create");
 
   if (!canCreate) {
     return { success: false, error: "Keine Berechtigung." };
-  }
-
-  const data = validateInput(input);
-
-  if (!data) {
-    return {
-      success: false,
-      error:
-        "Bitte überprüfe deine Eingaben. Spiele müssen mindestens 15 Minuten dauern und lückenlos aufeinanderfolgen.",
-    };
   }
 
   await prisma.plannedStream.create({
@@ -131,20 +214,20 @@ export async function createPlannedStream(
 export async function updatePlannedStream(
   input: UpdatePlannedStreamInput,
 ) {
-  const canEdit = await hasPermission("streamplan.edit");
-
-  if (!canEdit) {
-    return { success: false, error: "Keine Berechtigung." };
+  if (!isObject(input) || !validateId(input.plannedStreamId)) {
+    return invalidInputResponse();
   }
 
   const data = validateInput(input);
 
-  if (!input.plannedStreamId || !data) {
-    return {
-      success: false,
-      error:
-        "Bitte überprüfe deine Eingaben. Spiele müssen mindestens 15 Minuten dauern und lückenlos aufeinanderfolgen.",
-    };
+  if (!data) {
+    return invalidInputResponse();
+  }
+
+  const canEdit = await hasPermission("streamplan.edit");
+
+  if (!canEdit) {
+    return { success: false, error: "Keine Berechtigung." };
   }
 
   const existing = await prisma.plannedStream.findUnique({
@@ -189,17 +272,17 @@ export async function updatePlannedStream(
 export async function deletePlannedStream(
   plannedStreamId: string,
 ) {
-  const canDelete = await hasPermission("streamplan.delete");
-
-  if (!canDelete) {
-    return { success: false, error: "Keine Berechtigung." };
-  }
-
-  if (!plannedStreamId) {
+  if (!validateId(plannedStreamId)) {
     return {
       success: false,
       error: "Ungültiger Streamplan.",
     };
+  }
+
+  const canDelete = await hasPermission("streamplan.delete");
+
+  if (!canDelete) {
+    return { success: false, error: "Keine Berechtigung." };
   }
 
   const result = await prisma.plannedStream.deleteMany({
@@ -223,7 +306,7 @@ export async function cancelPlannedStream(
   isCancelled: boolean,
 ) {
   if (
-    !plannedStreamId ||
+    !validateId(plannedStreamId) ||
     typeof isCancelled !== "boolean"
   ) {
     return {

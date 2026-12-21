@@ -12,7 +12,12 @@ export async function POST(request: NextRequest) {
   if (!origin || origin !== request.nextUrl.origin) {
     return NextResponse.json(
       { message: "Ungültige Anfrage." },
-      { status: 403 },
+      {
+        status: 403,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 
@@ -37,7 +42,16 @@ export async function POST(request: NextRequest) {
     { status: 303 },
   );
 
-  response.cookies.delete(SESSION_COOKIE_NAME);
+  response.cookies.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
 
   return response;
 }

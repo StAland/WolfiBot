@@ -18,7 +18,12 @@ export async function GET() {
 
     return NextResponse.json(
       { message: "Twitch-Login ist nicht konfiguriert." },
-      { status: 500 },
+      {
+        status: 500,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 
@@ -45,6 +50,10 @@ export async function GET() {
     path: "/",
     maxAge: 600,
   });
+
+  // Sicherheitsheader
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
 
   return response;
 }

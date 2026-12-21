@@ -1,7 +1,11 @@
 
 import { config } from "dotenv";
 import path from "node:path";
-import { createHash, randomBytes } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -16,21 +20,23 @@ interface TwitchTokenResponse {
 }
 
 interface TwitchValidationResponse {
-  client_id: string;
-  login: string;
-  user_id: string;
+  client_id?: string;
+  login?: string;
+  user_id?: string;
 }
 
 interface TwitchUserResponse {
   data?: Array<{
-    id: string;
-    login: string;
-    display_name: string;
+    id?: string;
+    login?: string;
+    display_name?: string;
   }>;
 }
 
 const SESSION_DURATION_DAYS = 30;
 const SESSION_COOKIE_NAME = "wolfiachievements_session";
+const STATE_COOKIE_NAME = "twitch_login_state";
+const MAX_OAUTH_CODE_LENGTH = 2048;
 
 function redirectWithStatus(
   request: NextRequest,
@@ -40,9 +46,29 @@ function redirectWithStatus(
     new URL(`/?login=${status}`, request.url),
   );
 
-  response.cookies.delete("twitch_login_state");
+  response.cookies.delete(STATE_COOKIE_NAME);
 
   return response;
+}
+
+function isValidState(
+  returnedState: string | null,
+  savedState: string | undefined,
+): boolean {
+  if (
+    !returnedState ||
+    !savedState ||
+    returnedState.length !== savedState.length ||
+    returnedState.length < 32 ||
+    returnedState.length > 256
+  ) {
+    return false;
+  }
+
+  return timingSafeEqual(
+    Buffer.from(returnedState),
+    Buffer.from(savedState),
+  );
 }
 
 export async function GET(request: NextRequest) {
@@ -62,29 +88,25 @@ export async function GET(request: NextRequest) {
   const returnedState = searchParams.get("state");
 
   const savedState = request.cookies.get(
-    "twitch_login_state",
+    STATE_COOKIE_NAME,
   )?.value;
 
-  // Prüfen, ob Twitch die Anmeldung abgelehnt hat
   if (searchParams.has("error")) {
     return redirectWithStatus(request, "denied");
   }
 
-  // OAuth-State gegen CSRF prüfen
-  if (
-    !returnedState ||
-    !savedState ||
-    returnedState !== savedState
-  ) {
+  if (!isValidState(returnedState, savedState)) {
     return redirectWithStatus(request, "invalid_state");
   }
 
-  if (!code) {
+  if (
+    !code ||
+    code.length > MAX_OAUTH_CODE_LENGTH
+  ) {
     return redirectWithStatus(request, "missing_code");
   }
 
   try {
-    // Autorisierungscode gegen Access-Token tauschen
     const tokenResponse = await fetch(
       "https://id.twitch.tv/oauth2/token",
       {
@@ -100,6 +122,7 @@ export async function GET(request: NextRequest) {
           redirect_uri: redirectUri,
         }),
         cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
       },
     );
 
@@ -112,11 +135,13 @@ export async function GET(request: NextRequest) {
     const tokens =
       (await tokenResponse.json()) as TwitchTokenResponse;
 
-    if (!tokens.access_token) {
+    if (
+      typeof tokens.access_token !== "string" ||
+      tokens.access_token.length === 0
+    ) {
       return redirectWithStatus(request, "invalid_token");
     }
 
-    // Access-Token bei Twitch überprüfen
     const validationResponse = await fetch(
       "https://id.twitch.tv/oauth2/validate",
       {
@@ -124,6 +149,7 @@ export async function GET(request: NextRequest) {
           Authorization: `Bearer ${tokens.access_token}`,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
       },
     );
 
@@ -134,16 +160,16 @@ export async function GET(request: NextRequest) {
     const validation =
       (await validationResponse.json()) as TwitchValidationResponse;
 
-    // Sicherstellen, dass das Token zu unserer Anwendung gehört
     if (
       validation.client_id !== clientId ||
+      typeof validation.user_id !== "string" ||
       !validation.user_id ||
+      typeof validation.login !== "string" ||
       !validation.login
     ) {
       return redirectWithStatus(request, "invalid_identity");
     }
 
-    // Twitch-Profilinformationen abrufen
     const userResponse = await fetch(
       "https://api.twitch.tv/helix/users",
       {
@@ -152,6 +178,7 @@ export async function GET(request: NextRequest) {
           Authorization: `Bearer ${tokens.access_token}`,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
       },
     );
 
@@ -166,15 +193,18 @@ export async function GET(request: NextRequest) {
 
     if (
       !twitchUser ||
-      twitchUser.id !== validation.user_id
+      typeof twitchUser.id !== "string" ||
+      twitchUser.id !== validation.user_id ||
+      typeof twitchUser.login !== "string" ||
+      !twitchUser.login ||
+      typeof twitchUser.display_name !== "string" ||
+      !twitchUser.display_name
     ) {
       return redirectWithStatus(request, "invalid_profile");
     }
 
-    // Eigenes Session-Token erzeugen
     const sessionToken = randomBytes(32).toString("hex");
 
-    // Ausschließlich den Hash in der Datenbank speichern
     const tokenHash = createHash("sha256")
       .update(sessionToken)
       .digest("hex");
@@ -184,21 +214,19 @@ export async function GET(request: NextRequest) {
         SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000,
     );
 
-    // Benutzer anlegen oder bestehende Profildaten aktualisieren
-    // und anschließend die Session erstellen
     await prisma.$transaction(async (transaction) => {
       const user = await transaction.twitchUser.upsert({
         where: {
-          twitchId: twitchUser.id,
+          twitchId: twitchUser.id!,
         },
         update: {
-          username: twitchUser.login,
-          displayName: twitchUser.display_name,
+          username: twitchUser.login!,
+          displayName: twitchUser.display_name!,
         },
         create: {
-          twitchId: twitchUser.id,
-          username: twitchUser.login,
-          displayName: twitchUser.display_name,
+          twitchId: twitchUser.id!,
+          username: twitchUser.login!,
+          displayName: twitchUser.display_name!,
         },
       });
 
@@ -211,12 +239,11 @@ export async function GET(request: NextRequest) {
       });
     });
 
-    // Login-Cookie setzen
     const response = NextResponse.redirect(
       new URL("/?login=success", request.url),
     );
 
-    response.cookies.delete("twitch_login_state");
+    response.cookies.delete(STATE_COOKIE_NAME);
 
     response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
       httpOnly: true,
