@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CalendarDays,
 } from "lucide-react";
+import StreamForm from "./StreamForm";
 
 interface CalendarGame {
   id: string;
@@ -82,6 +83,7 @@ export default function WeekCalendar({
   );
 
   const [isMobile, setIsMobile] = useState(false);
+  const [createDate, setCreateDate] = useState<Date | null>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -106,9 +108,7 @@ export default function WeekCalendar({
     [currentWeek],
   );
 
-  const visibleDays = isMobile
-    ? [selectedDay]
-    : weekDays;
+  const visibleDays = isMobile ? [selectedDay] : weekDays;
 
   const weekLabel = `${new Intl.DateTimeFormat("de-DE", {
     day: "2-digit",
@@ -134,12 +134,13 @@ export default function WeekCalendar({
     setSelectedDay(today);
   }
 
-  function handleCreate(_date: Date) {
-    // Wird im nächsten Schritt mit dem Erstellen-Formular verbunden.
+  function handleCreate(date: Date) {
+    setCreateDate(date);
   }
 
-  function handleSelect(_stream: CalendarStream) {
-    // Wird im nächsten Schritt mit dem Bearbeiten-Formular verbunden.
+  function handleSuccess() {
+    setCreateDate(null);
+    window.location.reload();
   }
 
   function getStreamTimes(stream: CalendarStream) {
@@ -346,32 +347,75 @@ export default function WeekCalendar({
                   return null;
                 }
 
+                const sortedGames = [...stream.games].sort(
+                  (a, b) =>
+                    new Date(a.startsAt).getTime() -
+                    new Date(b.startsAt).getTime(),
+                );
+
                 return (
-                  <button
+                  <div
                     key={stream.id}
-                    type="button"
-                    onClick={() => handleSelect(stream)}
                     style={getStreamStyle(stream)}
-                    className={`absolute left-1 right-1 z-10 overflow-hidden rounded-lg border p-2 text-left text-xs transition hover:brightness-110 ${
+                    className={`absolute left-1 right-1 z-10 flex flex-col overflow-hidden rounded-lg border text-xs ${
                       stream.isCancelled
                         ? "border-red-500/40 bg-red-500/10 text-red-500"
-                        : "border-primary/40 bg-primary/15 text-foreground"
+                        : "border-primary/40 bg-primary/10 text-foreground"
                     }`}
                   >
-                    <span className="block truncate font-semibold">
-                      {stream.title}
-                    </span>
-
-                    <span className="mt-1 block truncate opacity-75">
-                      {formatTime(start)} – {formatTime(end)}
-                    </span>
-
-                    {stream.isCancelled && (
-                      <span className="mt-1 block font-semibold">
-                        Abgesagt
+                    <div className="shrink-0 border-b border-border/70 bg-primary/10 p-2">
+                      <span className="block truncate font-semibold">
+                        {stream.title}
                       </span>
+
+                      <span className="block truncate opacity-75">
+                        {formatTime(start)} – {formatTime(end)}
+                      </span>
+
+                      {stream.isCancelled && (
+                        <span className="block font-semibold">
+                          Abgesagt
+                        </span>
+                      )}
+                    </div>
+
+                    {sortedGames.length > 0 && (
+                      <div className="flex min-h-0 flex-1 flex-col">
+                        {sortedGames.map((game, index) => {
+                          const gameStart = new Date(game.startsAt);
+                          const gameEnd = new Date(game.endsAt);
+
+                          const duration = Math.max(
+                            gameEnd.getTime() - gameStart.getTime(),
+                            1,
+                          );
+
+                          return (
+                            <div
+                              key={game.id}
+                              style={{
+                                flexGrow: duration,
+                                flexBasis: 0,
+                              }}
+                              className={`flex min-h-0 flex-col justify-center overflow-hidden px-2 py-1 ${
+                                index > 0
+                                  ? "border-t border-border/70"
+                                  : ""
+                              }`}
+                            >
+                              <span className="truncate font-semibold">
+                                {game.name}
+                              </span>
+
+                              <span className="truncate opacity-75">
+                                {formatTime(gameStart)} – {formatTime(gameEnd)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -383,6 +427,14 @@ export default function WeekCalendar({
         <CalendarDays size={14} />
         Klicke auf einen freien Zeitraum, um einen Stream zu planen.
       </p>
+
+      {createDate && (
+        <StreamForm
+          initialDate={createDate}
+          onCancel={() => setCreateDate(null)}
+          onSuccess={handleSuccess}
+        />
+      )}
     </section>
   );
 }
