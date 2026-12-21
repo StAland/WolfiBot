@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import WeekCalendar from "./WeekCalendar";
 
 async function StreamplanContent() {
   const admin = await requireAdmin();
@@ -25,6 +26,19 @@ async function StreamplanContent() {
       },
     },
   });
+
+  const calendarStreams = streams.map((stream) => ({
+    id: stream.id,
+    title: stream.title,
+    scheduledAt: stream.scheduledAt.toISOString(),
+    isCancelled: stream.isCancelled,
+    games: stream.games.map((game) => ({
+      id: game.id,
+      name: game.name,
+      startsAt: game.startsAt.toISOString(),
+      endsAt: game.endsAt.toISOString(),
+    })),
+  }));
 
   return (
     <main className="mx-auto w-full max-w-7xl px-6 py-10">
@@ -51,78 +65,11 @@ async function StreamplanContent() {
         </p>
       </div>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">
-          Geplante Streams ({streams.length})
-        </h2>
-
-        {streams.length === 0 && (
-          <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-muted">
-            Es wurden noch keine Streams geplant.
-          </div>
-        )}
-
-        {streams.map((stream) => (
-          <article
-            key={stream.id}
-            className="rounded-2xl border border-border bg-surface p-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-semibold">
-                  {stream.title}
-                </h3>
-
-                <p className="mt-1 text-sm text-muted">
-                  {new Intl.DateTimeFormat("de-DE", {
-                    dateStyle: "full",
-                    timeStyle: "short",
-                  }).format(stream.scheduledAt)}
-                </p>
-              </div>
-
-              {stream.isCancelled && (
-                <span className="rounded-full bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-500">
-                  Abgesagt
-                </span>
-              )}
-            </div>
-
-            {stream.description && (
-              <p className="mt-3 text-sm text-muted">
-                {stream.description}
-              </p>
-            )}
-
-            {stream.games.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {stream.games.map((game) => (
-                  <div
-                    key={game.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background px-4 py-3 text-sm"
-                  >
-                    <span className="font-medium">
-                      {game.name}
-                    </span>
-
-                    <span className="text-muted">
-                      {new Intl.DateTimeFormat("de-DE", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(game.startsAt)}
-                      {" – "}
-                      {new Intl.DateTimeFormat("de-DE", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(game.endsAt)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </article>
-        ))}
-      </section>
+      <WeekCalendar
+        streams={calendarStreams}
+        onCreate={() => {}}
+        onSelect={() => {}}
+      />
     </main>
   );
 }
