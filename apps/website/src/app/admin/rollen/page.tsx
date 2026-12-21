@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import RoleForm from "./RoleForm";
+import RoleCreation from "./RoleCreation";
 
 async function RolesContent() {
   const canView = await hasPermission("roles.view");
@@ -55,6 +55,73 @@ async function RolesContent() {
     hasPermission("roles.create"),
   ]);
 
+  const roleList = (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">
+          Rollen ({roles.length})
+        </h2>
+      </div>
+
+      {roles.length === 0 && (
+        <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-muted">
+          Es wurden noch keine Rollen angelegt.
+        </div>
+      )}
+
+      {roles.map((role) => (
+        <article
+          key={role.id}
+          className="rounded-2xl border border-border bg-surface p-6"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg font-bold">
+                  {role.name}
+                </h3>
+
+                {role.key === "ADMIN" && (
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                    Administrator
+                  </span>
+                )}
+
+                {!role.isActive && (
+                  <span className="rounded-full bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-500">
+                    Deaktiviert
+                  </span>
+                )}
+              </div>
+
+              <p className="mt-1 text-sm text-muted">
+                Schlüssel: {role.key}
+              </p>
+
+              {role.description && (
+                <p className="mt-3 text-sm text-muted">
+                  {role.description}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-4 text-sm text-muted">
+              <div className="flex items-center gap-2">
+                <Users size={16} />
+                {role.users.length} Benutzer
+              </div>
+
+              <div className="flex items-center gap-2">
+                <KeyRound size={16} />
+                {role.permissions.length} Berechtigungen
+              </div>
+            </div>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+
   return (
     <main className="mx-auto w-full max-w-7xl px-6 py-10">
       <Link
@@ -80,76 +147,13 @@ async function RolesContent() {
         </p>
       </div>
 
-      {canCreate && (
-        <section className="mb-12">
-          <RoleForm permissions={permissions} />
-        </section>
+      {canCreate ? (
+        <RoleCreation permissions={permissions}>
+          {roleList}
+        </RoleCreation>
+      ) : (
+        roleList
       )}
-
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">
-            Rollen ({roles.length})
-          </h2>
-        </div>
-
-        {roles.length === 0 && (
-          <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-muted">
-            Es wurden noch keine Rollen angelegt.
-          </div>
-        )}
-
-        {roles.map((role) => (
-          <article
-            key={role.id}
-            className="rounded-2xl border border-border bg-surface p-6"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-bold">
-                    {role.name}
-                  </h3>
-
-                  {role.key === "ADMIN" && (
-                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                      Administrator
-                    </span>
-                  )}
-
-                  {!role.isActive && (
-                    <span className="rounded-full bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-500">
-                      Deaktiviert
-                    </span>
-                  )}
-                </div>
-
-                <p className="mt-1 text-sm text-muted">
-                  Schlüssel: {role.key}
-                </p>
-
-                {role.description && (
-                  <p className="mt-3 text-sm text-muted">
-                    {role.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-4 text-sm text-muted">
-                <div className="flex items-center gap-2">
-                  <Users size={16} />
-                  {role.users.length} Benutzer
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <KeyRound size={16} />
-                  {role.permissions.length} Berechtigungen
-                </div>
-              </div>
-            </div>
-          </article>
-        ))}
-      </section>
     </main>
   );
 }

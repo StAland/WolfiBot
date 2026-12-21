@@ -15,6 +15,7 @@ interface PermissionItem {
 
 interface RoleFormProps {
   permissions: PermissionItem[];
+  onCancel: () => void;
 }
 
 const ACTION_LABELS: Record<string, string> = {
@@ -30,6 +31,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 export default function RoleForm({
   permissions,
+  onCancel,
 }: RoleFormProps) {
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
@@ -342,7 +344,16 @@ export default function RoleForm({
         </p>
       )}
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isPending}
+          className="rounded-xl border border-border px-6 py-3 font-semibold transition hover:bg-background disabled:opacity-50"
+        >
+          Abbrechen
+        </button>
+
         <button
           type="submit"
           disabled={isPending}
