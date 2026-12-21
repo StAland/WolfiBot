@@ -8,6 +8,7 @@ type CreateRoleInput = {
   key: string;
   name: string;
   description?: string | null;
+  permissionKeys: string[];
 };
 
 type UpdateRoleInput = {
@@ -51,8 +52,43 @@ function validateRequiredString(
   return trimmed;
 }
 
+function validatePermissionDependencies(
+  permissions: Array<{
+    key: string;
+    area: string;
+    action: string;
+  }>,
+  selectedKeys: string[],
+) {
+  const selected = new Set(selectedKeys);
+
+  for (const permission of permissions) {
+    if (
+      permission.action === "view" ||
+      !selected.has(permission.key)
+    ) {
+      continue;
+    }
+
+    const viewPermission = permissions.find(
+      (candidate) =>
+        candidate.area === permission.area &&
+        candidate.action === "view",
+    );
+
+    if (
+      !viewPermission ||
+      !selected.has(viewPermission.key)
+    ) {
+      throw new Error(
+        `Die Berechtigung "${permission.key}" benötigt das View-Recht für diesen Bereich.`,
+      );
+    }
+  }
+}
+
 /**
- * Erstellt eine neue Rolle.
+ * Erstellt eine neue Rolle inklusive ihrer Berechtigungen.
  */
 export async function createRole(input: CreateRoleInput) {
   await requirePermission("roles.create");
@@ -77,13 +113,60 @@ export async function createRole(input: CreateRoleInput) {
     throw new Error("Der Schlüssel ADMIN ist reserviert.");
   }
 
-  return prisma.role.create({
-    data: {
-      key,
-      name,
-      description: input.description?.trim() || null,
-      isSystem: false,
-    },
+  const permissionKeys = [
+    ...new Set(input.permissionKeys),
+  ];
+
+  return prisma.$transaction(async (tx) => {
+    const permissions = await tx.permission.findMany({
+      where: {
+        key: {
+          in: permissionKeys,
+        },
+      },
+      select: {
+        id: true,
+        key: true,
+        area: true,
+        action: true,
+      },
+    });
+
+    if (permissions.length !== permissionKeys.length) {
+      throw new Error(
+        "Mindestens eine angegebene Berechtigung existiert nicht.",
+      );
+    }
+
+    validatePermissionDependencies(
+      permissions,
+      permissionKeys,
+    );
+
+    return tx.role.create({
+      data: {
+        key,
+        name,
+        description: input.description?.trim() || null,
+        isSystem: false,
+        permissions: {
+          create: permissions.map((permission) => ({
+            permission: {
+              connect: {
+                id: permission.id,
+              },
+            },
+          })),
+        },
+      },
+      include: {
+        permissions: {
+          include: {
+            permission: true,
+          },
+        },
+      },
+    });
   });
 }
 
@@ -126,6 +209,8 @@ export async function updateRole(input: UpdateRoleInput) {
       select: {
         id: true,
         key: true,
+        area: true,
+        action: true,
       },
     });
 
@@ -134,6 +219,11 @@ export async function updateRole(input: UpdateRoleInput) {
         "Mindestens eine angegebene Berechtigung existiert nicht.",
       );
     }
+
+    validatePermissionDependencies(
+      permissions,
+      permissionKeys,
+    );
 
     await tx.role.update({
       where: {
@@ -306,7 +396,6 @@ export async function unassignRole(input: AssignRoleInput) {
     });
   });
 }
-
 
 /**
  * Deaktiviert eine Rolle.

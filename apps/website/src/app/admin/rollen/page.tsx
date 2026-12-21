@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import RoleForm from "./RoleForm";
 
 async function RolesContent() {
   const canView = await hasPermission("roles.view");
@@ -18,20 +19,41 @@ async function RolesContent() {
     redirect("/");
   }
 
-  const roles = await prisma.role.findMany({
-    orderBy: [
-      {
-        isSystem: "desc",
+  const [roles, permissions, canCreate] = await Promise.all([
+    prisma.role.findMany({
+      orderBy: [
+        {
+          isSystem: "desc",
+        },
+        {
+          name: "asc",
+        },
+      ],
+      include: {
+        permissions: true,
+        users: true,
       },
-      {
-        name: "asc",
+    }),
+    prisma.permission.findMany({
+      orderBy: [
+        {
+          area: "asc",
+        },
+        {
+          action: "asc",
+        },
+      ],
+      select: {
+        id: true,
+        key: true,
+        name: true,
+        description: true,
+        area: true,
+        action: true,
       },
-    ],
-    include: {
-      permissions: true,
-      users: true,
-    },
-  });
+    }),
+    hasPermission("roles.create"),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-6 py-10">
@@ -57,6 +79,12 @@ async function RolesContent() {
           Verwalte Rollen und deren Berechtigungen für Eiswolfth.
         </p>
       </div>
+
+      {canCreate && (
+        <section className="mb-12">
+          <RoleForm permissions={permissions} />
+        </section>
+      )}
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
