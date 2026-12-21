@@ -1,0 +1,378 @@
+
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+interface UpdateAchievementInput {
+  achievementId: string;
+  name: string;
+  description: string;
+  target: number;
+  isActive: boolean;
+  showOnProfile: boolean;
+  announceInTwitch: boolean;
+  announceInDiscord: boolean;
+}
+
+interface CreateAchievementInput {
+  groupId: string;
+  name: string;
+  description: string;
+  target: number;
+}
+
+export async function updateAchievement(
+  input: UpdateAchievementInput,
+) {
+  const admin = await requireAdmin();
+
+  if (!admin) {
+    return {
+      success: false,
+      error: "Keine Berechtigung.",
+    };
+  }
+
+  const name = input.name.trim();
+  const description = input.description.trim();
+  const target = Number(input.target);
+
+  if (
+    !input.achievementId ||
+    !name ||
+    !description ||
+    !Number.isInteger(target) ||
+    target < 1 ||
+    typeof input.isActive !== "boolean" ||
+    typeof input.showOnProfile !== "boolean" ||
+    typeof input.announceInTwitch !== "boolean" ||
+    typeof input.announceInDiscord !== "boolean"
+  ) {
+    return {
+      success: false,
+      error: "Bitte überprüfe deine Eingaben.",
+    };
+  }
+
+  const channel = await prisma.twitchChannel.findUnique({
+    where: {
+      login: "eiswolfth",
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!channel) {
+    return {
+      success: false,
+      error: "Twitch-Kanal nicht gefunden.",
+    };
+  }
+
+  const existingAchievement =
+    await prisma.achievement.findFirst({
+      where: {
+        id: input.achievementId,
+        channelId: channel.id,
+      },
+      select: {
+        id: true,
+        groupId: true,
+      },
+    });
+
+  if (!existingAchievement) {
+    return {
+      success: false,
+      error: "Achievement nicht gefunden.",
+    };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.achievement.update({
+      where: {
+        id: existingAchievement.id,
+      },
+      data: {
+        name,
+        description,
+        target,
+        isActive: input.isActive,
+        showOnProfile: input.showOnProfile,
+        announceInTwitch: input.announceInTwitch,
+        announceInDiscord: input.announceInDiscord,
+      },
+    });
+
+    if (!existingAchievement.groupId) {
+      return;
+    }
+
+    const achievements = await tx.achievement.findMany({
+      where: {
+        groupId: existingAchievement.groupId,
+        channelId: channel.id,
+      },
+      orderBy: [
+        {
+          target: "asc",
+        },
+        {
+          sortOrder: "asc",
+        },
+      ],
+      select: {
+        id: true,
+      },
+    });
+
+    for (const [index, achievement] of
+      achievements.entries()) {
+      await tx.achievement.update({
+        where: {
+          id: achievement.id,
+        },
+        data: {
+          sortOrder: index,
+        },
+      });
+    }
+  });
+
+  revalidatePath("/admin/achievements");
+
+  return {
+    success: true,
+  };
+}
+
+interface UpdateAchievementGroupInput {
+  groupId: string;
+  name: string;
+  description: string;
+}
+
+export async function updateAchievementGroup(
+  input: UpdateAchievementGroupInput,
+) {
+  const admin = await requireAdmin();
+
+  if (!admin) {
+    return {
+      success: false,
+      error: "Keine Berechtigung.",
+    };
+  }
+
+  const name = input.name.trim();
+  const description = input.description.trim();
+
+  if (!input.groupId || !name) {
+    return {
+      success: false,
+      error: "Bitte gib einen Kategorienamen ein.",
+    };
+  }
+
+  const channel = await prisma.twitchChannel.findUnique({
+    where: {
+      login: "eiswolfth",
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!channel) {
+    return {
+      success: false,
+      error: "Twitch-Kanal nicht gefunden.",
+    };
+  }
+
+  const result = await prisma.achievementGroup.updateMany({
+    where: {
+      id: input.groupId,
+      channelId: channel.id,
+    },
+    data: {
+      name,
+      description: description || null,
+    },
+  });
+
+  if (result.count !== 1) {
+    return {
+      success: false,
+      error: "Kategorie nicht gefunden.",
+    };
+  }
+
+  revalidatePath("/admin/achievements");
+
+  return {
+    success: true,
+  };
+}
+
+export async function createAchievement(
+  input: CreateAchievementInput,
+) {
+  const admin = await requireAdmin();
+
+  if (!admin) {
+    return {
+      success: false,
+      error: "Keine Berechtigung.",
+    };
+  }
+
+  const name = input.name.trim();
+  const description = input.description.trim();
+  const target = Number(input.target);
+
+  if (
+    !input.groupId ||
+    !name ||
+    !description ||
+    !Number.isInteger(target) ||
+    target < 1
+  ) {
+    return {
+      success: false,
+      error: "Bitte überprüfe deine Eingaben.",
+    };
+  }
+
+  const channel = await prisma.twitchChannel.findUnique({
+    where: {
+      login: "eiswolfth",
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!channel) {
+    return {
+      success: false,
+      error: "Twitch-Kanal nicht gefunden.",
+    };
+  }
+
+  const group = await prisma.achievementGroup.findFirst({
+    where: {
+      id: input.groupId,
+      channelId: channel.id,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!group) {
+    return {
+      success: false,
+      error: "Kategorie nicht gefunden.",
+    };
+  }
+
+  const baseCode =
+    name
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "achievement";
+
+  let code = baseCode;
+  let suffix = 2;
+
+  while (
+    await prisma.achievement.findFirst({
+      where: {
+        channelId: channel.id,
+        code,
+      },
+      select: {
+        id: true,
+      },
+    })
+  ) {
+    code = `${baseCode}-${suffix}`;
+    suffix++;
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const existingAchievements =
+      await tx.achievement.findMany({
+        where: {
+          groupId: group.id,
+          channelId: channel.id,
+        },
+        orderBy: [
+          {
+            target: "asc",
+          },
+          {
+            sortOrder: "asc",
+          },
+        ],
+        select: {
+          id: true,
+          target: true,
+          sortOrder: true,
+        },
+      });
+
+    const newAchievement = await tx.achievement.create({
+      data: {
+        channelId: channel.id,
+        groupId: group.id,
+        code,
+        name,
+        description,
+        target,
+        isActive: true,
+        sortOrder: existingAchievements.length,
+      },
+      select: {
+        id: true,
+        target: true,
+        sortOrder: true,
+      },
+    });
+
+    const sortedAchievements = [
+      ...existingAchievements,
+      newAchievement,
+    ].sort((a, b) => {
+      if (a.target !== b.target) {
+        return a.target - b.target;
+      }
+
+      return a.sortOrder - b.sortOrder;
+    });
+
+    for (const [index, achievement] of
+      sortedAchievements.entries()) {
+      await tx.achievement.update({
+        where: {
+          id: achievement.id,
+        },
+        data: {
+          sortOrder: index,
+        },
+      });
+    }
+  });
+
+  revalidatePath("/admin/achievements");
+
+  return {
+    success: true,
+  };
+}

@@ -13,8 +13,19 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  LogIn,
+  LogOut,
+  UserRound,
+  ShieldCheck,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
+
+interface SiteHeaderProps {
+  currentUser: {
+    displayName: string;
+    isAdmin: boolean;
+  } | null;
+}
 
 const navigationItems = [
   {
@@ -31,12 +42,15 @@ const navigationItems = [
 
 const STORAGE_KEY = "eiswolfth-sidebar-collapsed";
 
-export default function SiteHeader() {
+export default function SiteHeader({
+  currentUser,
+}: SiteHeaderProps) {
   const pathname = usePathname();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   useEffect(() => {
     const savedState = localStorage.getItem(STORAGE_KEY);
@@ -57,6 +71,7 @@ export default function SiteHeader() {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setAccountMenuOpen(false);
   }, [pathname]);
 
   function isActive(href: string) {
@@ -65,6 +80,16 @@ export default function SiteHeader() {
     }
 
     return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  async function handleLogout() {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+    });
+
+    if (response.ok || response.redirected) {
+      window.location.assign("/");
+    }
   }
 
   return (
@@ -138,6 +163,27 @@ export default function SiteHeader() {
               </Link>
             );
           })}
+
+          {/* Adminbereich – immer letzter Navigationseintrag */}
+          {currentUser?.isAdmin && (
+            <Link
+              href="/admin"
+              aria-current={isActive("/admin") ? "page" : undefined}
+              title={collapsed ? "Adminbereich" : undefined}
+              className={`flex min-h-12 items-center rounded-xl text-sm font-semibold transition ${
+                collapsed
+                  ? "justify-center px-2"
+                  : "gap-3 px-4"
+              } ${
+                isActive("/admin")
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted hover:bg-surface-elevated hover:text-foreground"
+              }`}
+            >
+              <ShieldCheck size={21} className="shrink-0" />
+              {!collapsed && <span>Adminbereich</span>}
+            </Link>
+          )}
         </nav>
 
         {/* Sidebar-Steuerung */}
@@ -190,6 +236,44 @@ export default function SiteHeader() {
           <ExternalLink size={17} />
           Zu Eiswolfth
         </a>
+
+        {currentUser ? (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setAccountMenuOpen((open) => !open)}
+              aria-expanded={accountMenuOpen}
+              className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-semibold transition hover:bg-surface-elevated"
+            >
+              <UserRound size={18} />
+              <span>{currentUser.displayName}</span>
+              {currentUser.isAdmin && (
+                <ShieldCheck size={17} className="text-primary" />
+              )}
+            </button>
+
+            {accountMenuOpen && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-2 shadow-xl">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-400 hover:bg-surface-elevated"
+                >
+                  <LogOut size={17} />
+                  Abmelden
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <Link
+            href="/api/auth/twitch"
+            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            <LogIn size={17} />
+            Mit Twitch anmelden
+          </Link>
+        )}
 
         <ThemeToggle />
       </header>
@@ -266,6 +350,22 @@ export default function SiteHeader() {
                 );
               })}
 
+              {/* Adminbereich – immer letzter Navigationseintrag */}
+              {currentUser?.isAdmin && (
+                <Link
+                  href="/admin"
+                  aria-current={isActive("/admin") ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                    isActive("/admin")
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted hover:bg-surface-elevated hover:text-foreground"
+                  }`}
+                >
+                  <ShieldCheck size={20} />
+                  Adminbereich
+                </Link>
+              )}
+
               <a
                 href="https://www.twitch.tv/eiswolfth"
                 target="_blank"
@@ -275,6 +375,35 @@ export default function SiteHeader() {
                 <ExternalLink size={20} />
                 Twitch-Kanal von Eiswolfth
               </a>
+
+              {currentUser ? (
+                <>
+                  <div className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold">
+                    <UserRound size={20} />
+                    {currentUser.displayName}
+                    {currentUser.isAdmin && (
+                      <ShieldCheck size={17} className="text-primary" />
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-400 hover:bg-surface-elevated"
+                  >
+                    <LogOut size={20} />
+                    Abmelden
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href="/api/auth/twitch"
+                  className="flex items-center gap-3 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white"
+                >
+                  <LogIn size={20} />
+                  Mit Twitch anmelden
+                </Link>
+              )}
             </div>
           </nav>
         )}

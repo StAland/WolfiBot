@@ -5,9 +5,93 @@ export type UnlockedAchievement = {
   id: string;
   name: string;
   description: string;
+  target: number;
   announceInTwitch: boolean;
   announceInDiscord: boolean;
 };
+
+async function processGroupAchievements(
+  userId: string,
+  group: {
+    achievements: {
+      id: string;
+      name: string;
+      description: string;
+      target: number;
+      announceInTwitch: boolean;
+      announceInDiscord: boolean;
+    }[];
+  },
+  progress: number,
+  db: Prisma.TransactionClient,
+): Promise<UnlockedAchievement[]> {
+  const newlyUnlocked: UnlockedAchievement[] = [];
+
+  for (const achievement of group.achievements) {
+    const existing = await db.userAchievement.findUnique({
+      where: {
+        userId_achievementId: {
+          userId,
+          achievementId: achievement.id,
+        },
+      },
+      select: {
+        unlockedAt: true,
+      },
+    });
+
+    if (existing?.unlockedAt) {
+      continue;
+    }
+
+    await db.userAchievement.upsert({
+      where: {
+        userId_achievementId: {
+          userId,
+          achievementId: achievement.id,
+        },
+      },
+      update: {
+        progress,
+      },
+      create: {
+        userId,
+        achievementId: achievement.id,
+        progress,
+        unlockedAt: null,
+      },
+    });
+
+    if (progress < achievement.target) {
+      continue;
+    }
+
+    const unlockResult = await db.userAchievement.updateMany({
+      where: {
+        userId,
+        achievementId: achievement.id,
+        unlockedAt: null,
+      },
+      data: {
+        progress,
+        unlockedAt: new Date(),
+      },
+    });
+
+    if (unlockResult.count === 1) {
+      newlyUnlocked.push({
+        id: achievement.id,
+        name: achievement.name,
+        description: achievement.description,
+        target: achievement.target,
+        announceInTwitch: achievement.announceInTwitch,
+        announceInDiscord: achievement.announceInDiscord,
+      });
+    }
+  }
+
+  return newlyUnlocked;
+}
 
 /**
  * Aktualisiert die Nachrichten-Achievements eines Nutzers.
@@ -61,111 +145,48 @@ export async function updateMessageAchievements(
 
   const activeStreamCount = activities.length;
 
-  const groups = [
-    {
-      code: "wolfis_plauderecke",
-      progress: highestMessageCount,
+  const progressByType: Record<string, number> = {
+    max_messages_per_stream: highestMessageCount,
+    total_messages: totalMessageCount,
+    active_streams: activeStreamCount,
+  };
+
+  const groups = await db.achievementGroup.findMany({
+    where: {
+      channelId: channel.id,
+      type: {
+        in: Object.keys(progressByType),
+      },
     },
-    {
-      code: "wolfis_labertasche",
-      progress: totalMessageCount,
+    include: {
+      achievements: {
+        where: {
+          isActive: true,
+        },
+        orderBy: {
+          sortOrder: "asc",
+        },
+      },
     },
-    {
-      code: "rudeltreffen",
-      progress: activeStreamCount,
-    },
-  ];
+  });
 
   const newlyUnlocked: UnlockedAchievement[] = [];
 
-  for (const groupConfig of groups) {
-    const group = await db.achievementGroup.findUnique({
-      where: {
-        channelId_code: {
-          channelId: channel.id,
-          code: groupConfig.code,
-        },
-      },
-      include: {
-        achievements: {
-          where: {
-            isActive: true,
-          },
-          orderBy: {
-            sortOrder: "asc",
-          },
-        },
-      },
-    });
+  for (const group of groups) {
+    const progress = progressByType[group.type];
 
-    if (!group) {
+    if (progress === undefined) {
       continue;
     }
 
-    for (const achievement of group.achievements) {
-      const existing = await db.userAchievement.findUnique({
-        where: {
-          userId_achievementId: {
-            userId,
-            achievementId: achievement.id,
-          },
-        },
-        select: {
-          unlockedAt: true,
-        },
-      });
+    const unlocked = await processGroupAchievements(
+      userId,
+      group,
+      progress,
+      db,
+    );
 
-      // Freigeschaltete Achievements bleiben unverändert.
-      if (existing?.unlockedAt) {
-        continue;
-      }
-
-      // Fortschritt aktualisieren oder Datensatz anlegen.
-      await db.userAchievement.upsert({
-        where: {
-          userId_achievementId: {
-            userId,
-            achievementId: achievement.id,
-          },
-        },
-        update: {
-          progress: groupConfig.progress,
-        },
-        create: {
-          userId,
-          achievementId: achievement.id,
-          progress: groupConfig.progress,
-          unlockedAt: null,
-        },
-      });
-
-      if (groupConfig.progress < achievement.target) {
-        continue;
-      }
-
-      // Nur ein Aufruf kann das Achievement freischalten.
-      const unlockResult = await db.userAchievement.updateMany({
-        where: {
-          userId,
-          achievementId: achievement.id,
-          unlockedAt: null,
-        },
-        data: {
-          progress: groupConfig.progress,
-          unlockedAt: new Date(),
-        },
-      });
-
-      if (unlockResult.count === 1) {
-        newlyUnlocked.push({
-          id: achievement.id,
-          name: achievement.name,
-          description: achievement.description,
-          announceInTwitch: achievement.announceInTwitch,
-          announceInDiscord: achievement.announceInDiscord,
-        });
-      }
-    }
+    newlyUnlocked.push(...unlocked);
   }
 
   return newlyUnlocked;
@@ -215,8 +236,6 @@ export async function updateWatchStreakAchievements(
     );
   }
 
-  const progress = twitchUser.highestSharedWatchStreak;
-
   const channel = await db.twitchChannel.findUnique({
     where: {
       login: "eiswolfth",
@@ -230,12 +249,10 @@ export async function updateWatchStreakAchievements(
     throw new Error("Der Twitch-Kanal Eiswolfth wurde nicht gefunden.");
   }
 
-  const group = await db.achievementGroup.findUnique({
+  const groups = await db.achievementGroup.findMany({
     where: {
-      channelId_code: {
-        channelId: channel.id,
-        code: "treue_seele",
-      },
+      channelId: channel.id,
+      type: "shared_watch_streak",
     },
     include: {
       achievements: {
@@ -249,73 +266,17 @@ export async function updateWatchStreakAchievements(
     },
   });
 
-  if (!group) {
-    return [];
-  }
-
   const newlyUnlocked: UnlockedAchievement[] = [];
 
-  for (const achievement of group.achievements) {
-    const existing = await db.userAchievement.findUnique({
-      where: {
-        userId_achievementId: {
-          userId,
-          achievementId: achievement.id,
-        },
-      },
-      select: {
-        unlockedAt: true,
-      },
-    });
+  for (const group of groups) {
+    const unlocked = await processGroupAchievements(
+      userId,
+      group,
+      twitchUser.highestSharedWatchStreak,
+      db,
+    );
 
-    // Freigeschaltete Achievements bleiben unverändert.
-    if (existing?.unlockedAt) {
-      continue;
-    }
-
-    await db.userAchievement.upsert({
-      where: {
-        userId_achievementId: {
-          userId,
-          achievementId: achievement.id,
-        },
-      },
-      update: {
-        progress,
-      },
-      create: {
-        userId,
-        achievementId: achievement.id,
-        progress,
-        unlockedAt: null,
-      },
-    });
-
-    if (progress < achievement.target) {
-      continue;
-    }
-
-    const unlockResult = await db.userAchievement.updateMany({
-      where: {
-        userId,
-        achievementId: achievement.id,
-        unlockedAt: null,
-      },
-      data: {
-        progress,
-        unlockedAt: new Date(),
-      },
-    });
-
-    if (unlockResult.count === 1) {
-      newlyUnlocked.push({
-        id: achievement.id,
-        name: achievement.name,
-        description: achievement.description,
-        announceInTwitch: achievement.announceInTwitch,
-        announceInDiscord: achievement.announceInDiscord,
-      });
-    }
+    newlyUnlocked.push(...unlocked);
   }
 
   return newlyUnlocked;

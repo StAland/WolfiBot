@@ -1,10 +1,11 @@
-
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SiteHeader from "@/components/SiteHeader";
+import { getCurrentUser } from "@/lib/auth";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,6 +23,22 @@ export const metadata: Metadata = {
     "Entdecke Achievements, Fortschritte und die Community von Eiswolfth.",
 };
 
+async function AuthenticatedSiteHeader() {
+  await connection();
+
+  const user = await getCurrentUser();
+
+  const currentUser = user
+    ? {
+        displayName:
+          user.displayName ?? user.username ?? "Twitch-Benutzer",
+        isAdmin: user.isAdmin,
+      }
+    : null;
+
+  return <SiteHeader currentUser={currentUser} />;
+}
+
 export default function RootLayout({
   children,
 }: LayoutProps<"/">) {
@@ -33,7 +50,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           <Suspense fallback={null}>
-            <SiteHeader />
+            <AuthenticatedSiteHeader />
           </Suspense>
 
           <div className="ml-0 flex-1 transition-[margin] duration-300 md:ml-[var(--sidebar-width,260px)]">

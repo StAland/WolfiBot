@@ -27,6 +27,7 @@ model TwitchChannel {
 model TwitchUser {
   id                       String    @id @default(cuid())
   twitchId                 String    @unique
+  isAdmin                  Boolean   @default(false)
   username                 String?
   displayName              String?
   followedAt               DateTime?
@@ -39,6 +40,7 @@ model TwitchUser {
   chatActivities           ChatActivity[]
   userAchievements         UserAchievement[]
   channelPointRedemptions  ChannelPointRedemption[]
+  userSessions            UserSession[]
 }
 
 model Stream {
@@ -74,7 +76,6 @@ model Achievement {
   code        String
   name        String
   description String
-  type        String
   target      Int
   createdAt   DateTime @default(now())
   groupId     String?
@@ -82,13 +83,29 @@ model Achievement {
   isActive    Boolean  @default(true)
 
   // Sichtbarkeit und Benachrichtigungen
-  showOnProfile    Boolean @default(true)
-  announceInTwitch Boolean @default(true)
+  showOnProfile     Boolean @default(true)
+  announceInTwitch  Boolean @default(true)
   announceInDiscord Boolean @default(true)
 
-  channel          TwitchChannel     @relation(fields: [channelId], references: [id])
+  channel          TwitchChannel      @relation(fields: [channelId], references: [id])
   userAchievements UserAchievement[]
   group            AchievementGroup? @relation(fields: [groupId], references: [id])
+
+  @@unique([channelId, code])
+}
+
+model AchievementGroup {
+  id          String   @id @default(cuid())
+  channelId   String
+  code        String
+  name        String
+  description String?
+  type        String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  channel      TwitchChannel @relation(fields: [channelId], references: [id])
+  achievements Achievement[]
 
   @@unique([channelId, code])
 }
@@ -104,21 +121,6 @@ model UserAchievement {
   achievement Achievement @relation(fields: [achievementId], references: [id])
 
   @@unique([userId, achievementId])
-}
-
-model AchievementGroup {
-  id          String   @id @default(cuid())
-  channelId   String
-  code        String
-  name        String
-  description String?
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-
-  channel      TwitchChannel @relation(fields: [channelId], references: [id])
-  achievements Achievement[]
-
-  @@unique([channelId, code])
 }
 
 model StreamCategorySession {
@@ -167,4 +169,17 @@ model TwitchChannelAuth {
   updatedAt    DateTime @updatedAt
 
   channel TwitchChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user TwitchUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

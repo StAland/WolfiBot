@@ -227,24 +227,31 @@ export async function startChannelPointEventSub(
           );
         }
 
-        // Neue Achievements ausschließlich über Botwolfth ankündigen
-        for (const achievement of newlyUnlocked) {
-          if (!achievement.announceInTwitch) {
-            continue;
-          }
+        // Nur das höchste neu freigeschaltete Achievement ankündigen
+        const highestUnlocked = newlyUnlocked.reduce(
+          (highest, current) => {
+            if (!highest || current.target > highest.target) {
+              return current;
+            }
 
+            return highest;
+          },
+          null as (typeof newlyUnlocked)[number] | null,
+        );
+
+        if (highestUnlocked?.announceInTwitch) {
           await botApiClient.asUser(
             botTwitchId,
             async (userClient) => {
               await userClient.chat.sendChatMessage(
                 channelTwitchId,
-                `🐺 ${event.chatterDisplayName} hat das Achievement "${achievement.name}" freigeschaltet! 🎉`,
+                `🐺 ${event.chatterDisplayName} hat das Achievement "${highestUnlocked.name}" freigeschaltet! 🎉`,
               );
             },
           );
 
           console.log(
-            `Watchstreak-Achievement über Botwolfth angekündigt: ${event.chatterDisplayName} – ${achievement.name}`,
+            `Watchstreak-Achievement über Botwolfth angekündigt: ${event.chatterDisplayName} – ${highestUnlocked.name}`,
           );
         }
       } catch (error) {

@@ -8,7 +8,6 @@ import {
   Trophy,
   Crown,
   MessageCircle,
-  Clock,
   CalendarDays,
 } from "lucide-react";
 
@@ -96,7 +95,6 @@ async function UserProfileContent({
       },
       _sum: {
         messageCount: true,
-        estimatedWatchMinutes: true,
       },
       _count: {
         streamId: true,
@@ -112,6 +110,7 @@ async function UserProfileContent({
         achievement: {
           channelId: channel.id,
           isActive: true,
+          showOnProfile: true,
         },
       },
     }),
@@ -127,13 +126,6 @@ async function UserProfileContent({
       label: "Nachrichten",
       value: (chatStats._sum.messageCount ?? 0).toLocaleString("de-DE"),
       icon: MessageCircle,
-    },
-    {
-      label: "Watchtime",
-      value: `${Math.round(
-        (chatStats._sum.estimatedWatchMinutes ?? 0) / 60
-      )} Std.`,
-      icon: Clock,
     },
     {
       label: "Besuchte Streams",
@@ -185,7 +177,7 @@ async function UserProfileContent({
         </section>
 
         {/* Statistiken */}
-        <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
           {stats.map((stat) => {
             const Icon = stat.icon;
 
