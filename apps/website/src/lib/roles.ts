@@ -306,3 +306,81 @@ export async function unassignRole(input: AssignRoleInput) {
     });
   });
 }
+
+
+/**
+ * Deaktiviert eine Rolle.
+ * Die Administratorrolle und andere Systemrollen sind geschützt.
+ */
+export async function deactivateRole(roleId: string) {
+  await requirePermission("roles.disable");
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.findUnique({
+      where: {
+        id: roleId,
+      },
+    });
+
+    if (!role) {
+      throw new Error("Die Rolle wurde nicht gefunden.");
+    }
+
+    if (role.key === ADMIN_ROLE_KEY || role.isSystem) {
+      throw new Error(
+        "Systemrollen können nicht deaktiviert werden.",
+      );
+    }
+
+    if (!role.isActive) {
+      throw new Error("Die Rolle ist bereits deaktiviert.");
+    }
+
+    return tx.role.update({
+      where: {
+        id: roleId,
+      },
+      data: {
+        isActive: false,
+      },
+    });
+  });
+}
+
+/**
+ * Aktiviert eine zuvor deaktivierte Rolle.
+ */
+export async function activateRole(roleId: string) {
+  await requirePermission("roles.enable");
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.findUnique({
+      where: {
+        id: roleId,
+      },
+    });
+
+    if (!role) {
+      throw new Error("Die Rolle wurde nicht gefunden.");
+    }
+
+    if (role.key === ADMIN_ROLE_KEY || role.isSystem) {
+      throw new Error(
+        "Systemrollen können nicht verändert werden.",
+      );
+    }
+
+    if (role.isActive) {
+      throw new Error("Die Rolle ist bereits aktiv.");
+    }
+
+    return tx.role.update({
+      where: {
+        id: roleId,
+      },
+      data: {
+        isActive: true,
+      },
+    });
+  });
+}
