@@ -3,14 +3,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CalendarDays } from "lucide-react";
-import { requireAdmin } from "@/lib/auth";
+import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import WeekCalendar from "./WeekCalendar";
 
 async function StreamplanContent() {
-  const admin = await requireAdmin();
+  const canView = await hasPermission("streamplan.view");
 
-  if (!admin) {
+  if (!canView) {
     redirect("/");
   }
 

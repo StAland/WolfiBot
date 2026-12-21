@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 interface UpdateAchievementInput {
@@ -26,9 +26,9 @@ interface CreateAchievementInput {
 export async function updateAchievement(
   input: UpdateAchievementInput,
 ) {
-  const admin = await requireAdmin();
+  const canEdit = await hasPermission("achievements.edit");
 
-  if (!admin) {
+  if (!canEdit) {
     return {
       success: false,
       error: "Keine Berechtigung.",
@@ -81,6 +81,7 @@ export async function updateAchievement(
       select: {
         id: true,
         groupId: true,
+        isActive: true,
       },
     });
 
@@ -89,6 +90,21 @@ export async function updateAchievement(
       success: false,
       error: "Achievement nicht gefunden.",
     };
+  }
+
+  if (input.isActive !== existingAchievement.isActive) {
+    const permission = input.isActive
+      ? "achievements.enable"
+      : "achievements.disable";
+
+    const canChangeStatus = await hasPermission(permission);
+
+    if (!canChangeStatus) {
+      return {
+        success: false,
+        error: "Keine Berechtigung.",
+      };
+    }
   }
 
   await prisma.$transaction(async (tx) => {
@@ -158,9 +174,9 @@ interface UpdateAchievementGroupInput {
 export async function updateAchievementGroup(
   input: UpdateAchievementGroupInput,
 ) {
-  const admin = await requireAdmin();
+  const canEdit = await hasPermission("achievements.edit");
 
-  if (!admin) {
+  if (!canEdit) {
     return {
       success: false,
       error: "Keine Berechtigung.",
@@ -221,9 +237,9 @@ export async function updateAchievementGroup(
 export async function createAchievement(
   input: CreateAchievementInput,
 ) {
-  const admin = await requireAdmin();
+  const canCreate = await hasPermission("achievements.create");
 
-  if (!admin) {
+  if (!canCreate) {
     return {
       success: false,
       error: "Keine Berechtigung.",

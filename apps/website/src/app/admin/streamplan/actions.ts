@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 interface PlannedStreamGameInput {
@@ -96,9 +96,9 @@ function revalidateStreamplan() {
 export async function createPlannedStream(
   input: PlannedStreamInput,
 ) {
-  const admin = await requireAdmin();
+  const canCreate = await hasPermission("streamplan.create");
 
-  if (!admin) {
+  if (!canCreate) {
     return { success: false, error: "Keine Berechtigung." };
   }
 
@@ -131,9 +131,9 @@ export async function createPlannedStream(
 export async function updatePlannedStream(
   input: UpdatePlannedStreamInput,
 ) {
-  const admin = await requireAdmin();
+  const canEdit = await hasPermission("streamplan.edit");
 
-  if (!admin) {
+  if (!canEdit) {
     return { success: false, error: "Keine Berechtigung." };
   }
 
@@ -189,9 +189,9 @@ export async function updatePlannedStream(
 export async function deletePlannedStream(
   plannedStreamId: string,
 ) {
-  const admin = await requireAdmin();
+  const canDelete = await hasPermission("streamplan.delete");
 
-  if (!admin) {
+  if (!canDelete) {
     return { success: false, error: "Keine Berechtigung." };
   }
 
@@ -222,12 +222,6 @@ export async function cancelPlannedStream(
   plannedStreamId: string,
   isCancelled: boolean,
 ) {
-  const admin = await requireAdmin();
-
-  if (!admin) {
-    return { success: false, error: "Keine Berechtigung." };
-  }
-
   if (
     !plannedStreamId ||
     typeof isCancelled !== "boolean"
@@ -236,6 +230,16 @@ export async function cancelPlannedStream(
       success: false,
       error: "Ungültige Eingabe.",
     };
+  }
+
+  const permission = isCancelled
+    ? "streamplan.disable"
+    : "streamplan.enable";
+
+  const canChangeStatus = await hasPermission(permission);
+
+  if (!canChangeStatus) {
+    return { success: false, error: "Keine Berechtigung." };
   }
 
   const result = await prisma.plannedStream.updateMany({

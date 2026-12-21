@@ -3,15 +3,15 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Trophy } from "lucide-react";
-import { requireAdmin } from "@/lib/auth";
+import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import AchievementEditor from "./AchievementEditor";
 import AchievementGroupEditor from "./AchievementGroupEditor";
 
 async function AchievementsContent() {
-  const admin = await requireAdmin();
+  const canView = await hasPermission("achievements.view");
 
-  if (!admin) {
+  if (!canView) {
     redirect("/");
   }
 
