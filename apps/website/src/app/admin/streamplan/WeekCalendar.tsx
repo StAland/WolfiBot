@@ -31,7 +31,7 @@ interface WeekCalendarProps {
   streams: CalendarStream[];
 }
 
-type DragMode = "move" | "resize-start" | "resize-end";
+type DragMode = "move" | "resize-start" | "resize-end" | "resize-boundary";
 
 interface DragState {
   pointerId: number;
@@ -39,6 +39,7 @@ interface DragState {
   stream: CalendarStream;
   deltaMinutes: number;
   mode: DragMode;
+  boundary?: { previousGameId: string; nextGameId: string };
 }
 
 interface DragPreview {
@@ -166,6 +167,40 @@ function resizeStreamEnd(
           }
         : game,
     ),
+  };
+}
+
+function resizeGameBoundary(
+  stream: CalendarStream,
+  previousGameId: string,
+  nextGameId: string,
+  deltaMinutes: number,
+): CalendarStream {
+  const previousGame = stream.games.find(
+    (game) => game.id === previousGameId,
+  );
+
+  const nextGame = stream.games.find(
+    (game) => game.id === nextGameId,
+  );
+
+  if (!previousGame || !nextGame) return stream;
+
+  const newBoundary = shiftDate(previousGame.endsAt, deltaMinutes);
+
+  return {
+    ...stream,
+    games: stream.games.map((game) => {
+      if (game.id === previousGameId) {
+        return { ...game, endsAt: newBoundary };
+      }
+
+      if (game.id === nextGameId) {
+        return { ...game, startsAt: newBoundary };
+      }
+
+      return game;
+    }),
   };
 }
 
@@ -353,6 +388,19 @@ export default function WeekCalendar({
         );
       }
 
+      if (dragPreview.mode === "resize-boundary") {
+        const drag = dragRef.current;
+
+        if (!drag?.boundary) return stream;
+
+        return resizeGameBoundary(
+          stream,
+          drag.boundary.previousGameId,
+          drag.boundary.nextGameId,
+          dragPreview.deltaMinutes,
+        );
+      }
+
       return shiftStream(stream, dragPreview.deltaMinutes);
     });
   }
@@ -442,6 +490,34 @@ export default function WeekCalendar({
     beginDrag(event, stream, "move");
   }
 
+  function beginBoundaryDrag(
+    event: React.PointerEvent<HTMLElement>,
+    stream: CalendarStream,
+    previousGame: CalendarGame,
+    nextGame: CalendarGame,
+  ) {
+    if (event.button !== 0 || isSavingDrag) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    lastDragRef.current = false;
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      stream,
+      deltaMinutes: 0,
+      mode: "resize-boundary",
+      boundary: {
+        previousGameId: previousGame.id,
+        nextGameId: nextGame.id,
+      },
+    };
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
   function handlePointerMove(
     event: React.PointerEvent<HTMLElement>,
   ) {
@@ -498,6 +574,42 @@ export default function WeekCalendar({
       deltaMinutes = Math.max(deltaMinutes, minDelta);
     }
 
+    if (drag.mode === "resize-boundary") {
+      if (!drag.boundary) return;
+
+      const previousGame = drag.stream.games.find(
+        (game) => game.id === drag.boundary?.previousGameId,
+      );
+
+      const nextGame = drag.stream.games.find(
+        (game) => game.id === drag.boundary?.nextGameId,
+      );
+
+      if (!previousGame || !nextGame) return;
+
+      const previousDuration =
+        (new Date(previousGame.endsAt).getTime() -
+          new Date(previousGame.startsAt).getTime()) /
+        60000;
+
+      const nextDuration =
+        (new Date(nextGame.endsAt).getTime() -
+          new Date(nextGame.startsAt).getTime()) /
+        60000;
+
+      const minimumDelta = -(
+        previousDuration - MIN_GAME_DURATION
+      );
+
+      const maximumDelta =
+        nextDuration - MIN_GAME_DURATION;
+
+      deltaMinutes = Math.max(
+        minimumDelta,
+        Math.min(deltaMinutes, maximumDelta),
+      );
+    }
+
     drag.deltaMinutes = deltaMinutes;
 
     setDragPreview({
@@ -536,6 +648,13 @@ export default function WeekCalendar({
       } else if (drag.mode === "resize-end") {
         updatedStream = resizeStreamEnd(
           drag.stream,
+          deltaMinutes,
+        );
+      } else if (drag.mode === "resize-boundary" && drag.boundary) {
+        updatedStream = resizeGameBoundary(
+          drag.stream,
+          drag.boundary.previousGameId,
+          drag.boundary.nextGameId,
           deltaMinutes,
         );
       } else {
@@ -818,6 +937,8 @@ export default function WeekCalendar({
                             ? "bg-red-500/20"
                             : normalColors[index % normalColors.length];
 
+                          const nextGame = sortedGames[index + 1];
+
                           return (
                             <div
                               key={game.id}
@@ -825,7 +946,7 @@ export default function WeekCalendar({
                                 flexGrow: getGameDurationForDay(game, day),
                                 flexBasis: 0,
                               }}
-                              className={`flex min-h-0 flex-col justify-center overflow-hidden px-2 py-1 ${backgroundColor} ${
+                              className={`relative flex min-h-0 flex-col justify-center overflow-hidden px-2 py-1 ${backgroundColor} ${
                                 index > 0
                                   ? "border-t-2 border-border"
                                   : ""
@@ -834,6 +955,25 @@ export default function WeekCalendar({
                               <span className="truncate font-semibold">
                                 {game.name}
                               </span>
+
+                              {nextGame && (
+                                <div
+                                  onPointerDown={(event) =>
+                                    beginBoundaryDrag(
+                                      event,
+                                      stream,
+                                      game,
+                                      nextGame,
+                                    )
+                                  }
+                                  onPointerMove={handlePointerMove}
+                                  onPointerUp={handlePointerUp}
+                                  onPointerCancel={handlePointerCancel}
+                                  title={`Zeitgrenze zwischen ${game.name} und ${nextGame.name} verschieben`}
+                                  aria-label={`Zeitgrenze zwischen ${game.name} und ${nextGame.name} verschieben`}
+                                  className="absolute bottom-0 left-0 right-0 z-30 h-2 cursor-ns-resize border-b-2 border-primary bg-primary/20 hover:bg-primary/60"
+                                />
+                              )}
                             </div>
                           );
                         })}
@@ -880,6 +1020,7 @@ export default function WeekCalendar({
         Ziehe einen Stream zum Verschieben in 15-Minuten-Schritten.
         Ziehe den oberen Rand, um die Startzeit zu ändern.
         Ziehe den unteren Rand, um die Endzeit zu ändern.
+        Ziehe die Trennlinie zwischen zwei Spielen, um deren gemeinsame Zeitgrenze zu verschieben.
         Doppelklicke auf einen Stream, um ihn zu bearbeiten.
         {isSavingDrag && " Änderungen werden gespeichert ..."}
       </p>

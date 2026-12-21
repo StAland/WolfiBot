@@ -22,6 +22,8 @@ interface UpdatePlannedStreamInput extends PlannedStreamInput {
   plannedStreamId: string;
 }
 
+const MIN_GAME_DURATION = 15 * 60 * 1000;
+
 function validateInput(input: PlannedStreamInput) {
   const scheduledAt = new Date(input.scheduledAt);
 
@@ -48,7 +50,7 @@ function validateInput(input: PlannedStreamInput) {
       name.length > 100 ||
       Number.isNaN(startsAt.getTime()) ||
       Number.isNaN(endsAt.getTime()) ||
-      endsAt <= startsAt
+      endsAt.getTime() - startsAt.getTime() < MIN_GAME_DURATION
     ) {
       return null;
     }
@@ -60,10 +62,28 @@ function validateInput(input: PlannedStreamInput) {
     });
   }
 
+  // Der Stream beginnt exakt mit dem ersten Spiel.
+  if (scheduledAt.getTime() !== games[0].startsAt.getTime()) {
+    return null;
+  }
+
+  // Alle Spiele müssen direkt aufeinanderfolgen.
+  for (let index = 1; index < games.length; index++) {
+    const previousGame = games[index - 1];
+    const currentGame = games[index];
+
+    if (
+      previousGame.endsAt.getTime() !==
+      currentGame.startsAt.getTime()
+    ) {
+      return null;
+    }
+  }
+
   return {
     scheduledAt,
     title: input.title.trim(),
-    description: input.description.trim().slice(0, 2000) || null,
+    description: input.description?.trim().slice(0, 2000) || null,
     games,
   };
 }
@@ -87,7 +107,8 @@ export async function createPlannedStream(
   if (!data) {
     return {
       success: false,
-      error: "Bitte überprüfe deine Eingaben und Spielzeiten.",
+      error:
+        "Bitte überprüfe deine Eingaben. Spiele müssen mindestens 15 Minuten dauern und lückenlos aufeinanderfolgen.",
     };
   }
 
@@ -121,7 +142,8 @@ export async function updatePlannedStream(
   if (!input.plannedStreamId || !data) {
     return {
       success: false,
-      error: "Bitte überprüfe deine Eingaben.",
+      error:
+        "Bitte überprüfe deine Eingaben. Spiele müssen mindestens 15 Minuten dauern und lückenlos aufeinanderfolgen.",
     };
   }
 
@@ -151,14 +173,12 @@ export async function updatePlannedStream(
       where: { plannedStreamId: existing.id },
     });
 
-    if (data.games.length > 0) {
-      await tx.plannedStreamGame.createMany({
-        data: data.games.map((game) => ({
-          ...game,
-          plannedStreamId: existing.id,
-        })),
-      });
-    }
+    await tx.plannedStreamGame.createMany({
+      data: data.games.map((game) => ({
+        ...game,
+        plannedStreamId: existing.id,
+      })),
+    });
   });
 
   revalidateStreamplan();
