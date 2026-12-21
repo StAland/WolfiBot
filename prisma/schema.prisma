@@ -30,6 +30,7 @@ model TwitchUser {
   isAdmin                  Boolean   @default(false)
   username                 String?
   displayName              String?
+  profileImageUrl          String?
   followedAt               DateTime?
   isSubscriber             Boolean   @default(false)
   subscriptionTier         String?

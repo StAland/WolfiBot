@@ -45,3 +45,25 @@ export async function getChannelStream() {
     categoryName: stream.gameName || "Unbekannte Kategorie",
   };
 }
+
+/**
+ * Ruft Twitch-Profilbilder für mehrere Nutzer gleichzeitig ab.
+ * Twitch erlaubt bis zu 100 Nutzer-IDs pro Anfrage.
+ */
+export async function getTwitchUserProfileImages(
+  twitchIds: string[],
+): Promise<Map<string, string>> {
+  const profileImages = new Map<string, string>();
+
+  if (twitchIds.length === 0) {
+    return profileImages;
+  }
+
+  const users = await apiClient.users.getUsersByIds(twitchIds);
+
+  for (const user of users) {
+    profileImages.set(user.id, user.profilePictureUrl);
+  }
+
+  return profileImages;
+}
