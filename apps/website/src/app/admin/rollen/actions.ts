@@ -8,6 +8,8 @@ import {
   deleteRole,
   assignRole,
   unassignRole,
+  activateRole,
+  deactivateRole,
 } from "@/lib/roles";
 
 interface CreateRoleActionInput {
@@ -118,6 +120,40 @@ export async function unassignRoleAction(
         error instanceof Error
           ? error.message
           : "Die Rollenzuweisung konnte nicht entfernt werden.",
+    };
+  }
+}
+
+export async function activateRoleAction(roleId: string) {
+  try {
+    await activateRole(roleId);
+    revalidatePath("/admin/rollen");
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Die Rolle konnte nicht aktiviert werden.",
+    };
+  }
+}
+
+export async function deactivateRoleAction(roleId: string) {
+  try {
+    await deactivateRole(roleId);
+    revalidatePath("/admin/rollen");
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Die Rolle konnte nicht deaktiviert werden.",
     };
   }
 }

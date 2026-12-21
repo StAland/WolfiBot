@@ -255,6 +255,9 @@ export async function createRole(input: CreateRoleInput) {
  * Ändert eine Rolle und ihre Berechtigungen.
  * Der Benutzer muss sowohl alle bisherigen als auch alle
  * künftig zugewiesenen Berechtigungen selbst besitzen.
+ *
+ * Außerdem darf er sich nicht den letzten eigenen Zugriff
+ * auf die Rechteverwaltung entziehen.
  */
 export async function updateRole(input: UpdateRoleInput) {
   const currentUser = await requirePermission("roles.edit");
@@ -334,6 +337,66 @@ export async function updateRole(input: UpdateRoleInput) {
       permissionKeys,
     );
 
+    // Prüfen, ob der Benutzer selbst dieser Rolle zugewiesen ist.
+    const ownAssignment = await tx.userRole.findUnique({
+      where: {
+        userId_roleId: {
+          userId: currentUser.id,
+          roleId: input.roleId,
+        },
+      },
+    });
+
+    // Nur relevant, wenn die Rolle aktiv ist und der Benutzer
+    // das roles.view-Recht aus dieser Rolle verlieren würde.
+    if (
+      ownAssignment &&
+      role.isActive &&
+      existingPermissionKeys.includes("roles.view") &&
+      !permissionKeys.includes("roles.view")
+    ) {
+      const otherRoles = await tx.userRole.findMany({
+        where: {
+          userId: currentUser.id,
+          roleId: {
+            not: input.roleId,
+          },
+        },
+        select: {
+          role: {
+            select: {
+              key: true,
+              isActive: true,
+              permissions: {
+                select: {
+                  permission: {
+                    select: {
+                      key: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const retainsRoleAccess = otherRoles.some(
+        (assignment) =>
+          assignment.role.key === ADMIN_ROLE_KEY ||
+          (assignment.role.isActive &&
+            assignment.role.permissions.some(
+              (item) => item.permission.key === "roles.view",
+            )),
+      );
+
+      if (!retainsRoleAccess) {
+        throw new Error(
+          "Du kannst das View-Recht dieser Rolle nicht entfernen, da du dadurch den Zugriff auf die Rechteverwaltung verlieren würdest.",
+        );
+      }
+    }
+
     await tx.role.update({
       where: {
         id: input.roleId,
@@ -377,6 +440,7 @@ export async function updateRole(input: UpdateRoleInput) {
 /**
  * Löscht eine Rolle.
  * Der Benutzer muss sämtliche Berechtigungen der Rolle besitzen.
+ * Der eigene Zugriff auf die Rechteverwaltung muss erhalten bleiben.
  */
 export async function deleteRole(roleId: string) {
   const currentUser = await requirePermission("roles.delete");
@@ -418,6 +482,52 @@ export async function deleteRole(roleId: string) {
       rolePermissionKeys,
       ownPermissionKeys,
     );
+
+    const currentUserRoles = await tx.userRole.findMany({
+      where: {
+        userId: currentUser.id,
+      },
+      select: {
+        roleId: true,
+        role: {
+          select: {
+            key: true,
+            isActive: true,
+            permissions: {
+              select: {
+                permission: {
+                  select: {
+                    key: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const isOwnRole = currentUserRoles.some(
+      (assignment) => assignment.roleId === roleId,
+    );
+
+    if (isOwnRole) {
+      const retainsRoleAccess = currentUserRoles.some(
+        (assignment) =>
+          assignment.roleId !== roleId &&
+          (assignment.role.key === ADMIN_ROLE_KEY ||
+            (assignment.role.isActive &&
+              assignment.role.permissions.some(
+                (item) => item.permission.key === "roles.view",
+              ))),
+      );
+
+      if (!retainsRoleAccess) {
+        throw new Error(
+          "Du kannst diese Rolle nicht löschen, da du dadurch den Zugriff auf die Rechteverwaltung verlieren würdest.",
+        );
+      }
+    }
 
     await tx.role.delete({
       where: {
@@ -577,6 +687,7 @@ export async function unassignRole(input: AssignRoleInput) {
 /**
  * Deaktiviert eine Rolle.
  * Der Benutzer muss sämtliche Berechtigungen der Rolle besitzen.
+ * Der eigene Zugriff auf die Rechteverwaltung muss erhalten bleiben.
  */
 export async function deactivateRole(roleId: string) {
   const currentUser = await requirePermission("roles.disable");
@@ -622,6 +733,52 @@ export async function deactivateRole(roleId: string) {
       rolePermissionKeys,
       ownPermissionKeys,
     );
+
+    const currentUserRoles = await tx.userRole.findMany({
+      where: {
+        userId: currentUser.id,
+      },
+      select: {
+        roleId: true,
+        role: {
+          select: {
+            key: true,
+            isActive: true,
+            permissions: {
+              select: {
+                permission: {
+                  select: {
+                    key: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const isOwnRole = currentUserRoles.some(
+      (assignment) => assignment.roleId === roleId,
+    );
+
+    if (isOwnRole) {
+      const retainsRoleAccess = currentUserRoles.some(
+        (assignment) =>
+          assignment.roleId !== roleId &&
+          (assignment.role.key === ADMIN_ROLE_KEY ||
+            (assignment.role.isActive &&
+              assignment.role.permissions.some(
+                (item) => item.permission.key === "roles.view",
+              ))),
+      );
+
+      if (!retainsRoleAccess) {
+        throw new Error(
+          "Du kannst diese Rolle nicht deaktivieren, da du dadurch den Zugriff auf die Rechteverwaltung verlieren würdest.",
+        );
+      }
+    }
 
     return tx.role.update({
       where: {

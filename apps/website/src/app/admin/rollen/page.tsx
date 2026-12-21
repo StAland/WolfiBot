@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import RoleCreation from "./RoleCreation";
 import RoleEditButton from "./RoleEditButton";
 import RoleDeleteButton from "./RoleDeleteButton";
+import RoleStatusButton from "./RoleStatusButton";
 import RoleUsers from "./RoleUsers";
 
 async function RolesContent() {
@@ -31,6 +32,8 @@ async function RolesContent() {
     canDelete,
     canAssign,
     canUnassign,
+    canDisable,
+    canEnable,
   ] = await Promise.all([
     prisma.role.findMany({
       orderBy: [
@@ -89,6 +92,8 @@ async function RolesContent() {
     hasPermission("roles.delete"),
     hasPermission("roles.assign"),
     hasPermission("roles.unassign"),
+    hasPermission("roles.disable"),
+    hasPermission("roles.enable"),
   ]);
 
   const roleList = (
@@ -155,8 +160,7 @@ async function RolesContent() {
               </div>
 
               {!role.isSystem &&
-                role.key !== "ADMIN" &&
-                (canEdit || canDelete) && (
+                role.key !== "ADMIN" && (
                   <div className="flex flex-wrap gap-2">
                     {canEdit && (
                       <RoleEditButton
@@ -178,6 +182,22 @@ async function RolesContent() {
                         roleId={role.id}
                         roleName={role.name}
                         userCount={role.users.length}
+                      />
+                    )}
+
+                    {role.isActive && canDisable && (
+                      <RoleStatusButton
+                        roleId={role.id}
+                        roleName={role.name}
+                        isActive={true}
+                      />
+                    )}
+
+                    {!role.isActive && canEnable && (
+                      <RoleStatusButton
+                        roleId={role.id}
+                        roleName={role.name}
+                        isActive={false}
                       />
                     )}
                   </div>
