@@ -144,18 +144,20 @@ async function UserProfileContent({
           <div className="relative flex flex-col items-center gap-6 sm:flex-row">
             <div className="rounded-full border-2 border-primary/40 bg-primary/10 p-1">
               <Image
-                src="/eiswolfth-logo.png"
-                alt="Eiswolfth"
+                src={dbUser.profileImageUrl ?? "/eiswolfth-logo.png"}
+                alt={`${dbUser.displayName ?? dbUser.username ?? "Community-Mitglied"} Profilbild`}
                 width={112}
                 height={112}
                 loading="eager"
-                className="rounded-full object-contain"
+                className="rounded-full object-cover"
               />
             </div>
 
             <div className="text-center sm:text-left">
               <div className="mb-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <h1 className="text-3xl font-bold">{dbUser.displayName}</h1>
+                <h1 className="text-3xl font-bold">
+                  {dbUser.displayName ?? dbUser.username}
+                </h1>
                 <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                   Community-Mitglied
                 </span>
