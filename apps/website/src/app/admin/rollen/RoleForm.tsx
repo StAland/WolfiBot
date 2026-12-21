@@ -2,7 +2,10 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { createRoleAction } from "./actions";
+import {
+  createRoleAction,
+  updateRoleAction,
+} from "./actions";
 
 interface PermissionItem {
   id: string;
@@ -13,9 +16,18 @@ interface PermissionItem {
   action: string;
 }
 
+interface EditableRole {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  permissionKeys: string[];
+}
+
 interface RoleFormProps {
   permissions: PermissionItem[];
   onCancel: () => void;
+  role?: EditableRole;
 }
 
 const ACTION_LABELS: Record<string, string> = {
@@ -32,13 +44,19 @@ const ACTION_LABELS: Record<string, string> = {
 export default function RoleForm({
   permissions,
   onCancel,
+  role,
 }: RoleFormProps) {
-  const [key, setKey] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const isEditing = Boolean(role);
+
+  const [key, setKey] = useState(role?.key ?? "");
+  const [name, setName] = useState(role?.name ?? "");
+  const [description, setDescription] = useState(
+    role?.description ?? "",
+  );
+  const [selectedKeys, setSelectedKeys] = useState<string[]>(
+    role?.permissionKeys ?? [],
+  );
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const areas = useMemo(
@@ -136,20 +154,28 @@ export default function RoleForm({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
-    setSuccess("");
 
     startTransition(async () => {
-      const result = await createRoleAction({
-        key,
-        name,
-        description,
-        permissionKeys: selectedKeys,
-      });
+      const result = role
+        ? await updateRoleAction({
+            roleId: role.id,
+            name,
+            description,
+            permissionKeys: selectedKeys,
+          })
+        : await createRoleAction({
+            key,
+            name,
+            description,
+            permissionKeys: selectedKeys,
+          });
 
       if (!result.success) {
-        setError(result.error ?? "Die Rolle konnte nicht erstellt werden.");
+        setError(
+          result.error ??
+            `Die Rolle konnte nicht ${isEditing ? "gespeichert" : "erstellt"} werden.`,
+        );
         return;
       }
 
@@ -164,11 +190,13 @@ export default function RoleForm({
     >
       <div>
         <h2 className="text-xl font-bold">
-          Neue Rolle erstellen
+          {isEditing ? "Rolle bearbeiten" : "Neue Rolle erstellen"}
         </h2>
 
         <p className="mt-1 text-sm text-muted">
-          Lege eine Rolle an und bestimme direkt ihre Berechtigungen.
+          {isEditing
+            ? "Ändere die Stammdaten und Berechtigungen dieser Rolle."
+            : "Lege eine Rolle an und bestimme direkt ihre Berechtigungen."}
         </p>
       </div>
 
@@ -206,12 +234,15 @@ export default function RoleForm({
             }
             required
             maxLength={50}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 font-mono outline-none focus:border-primary"
+            disabled={isEditing}
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 font-mono outline-none focus:border-primary disabled:opacity-60"
             placeholder="MODERATOR"
           />
 
           <span className="mt-1 block text-xs text-muted">
-            Nur Großbuchstaben, Zahlen und Unterstriche.
+            {isEditing
+              ? "Der Rollenschlüssel kann nachträglich nicht geändert werden."
+              : "Nur Großbuchstaben, Zahlen und Unterstriche."}
           </span>
         </label>
 
@@ -334,12 +365,6 @@ export default function RoleForm({
         </p>
       )}
 
-      {success && (
-        <p className="rounded-xl border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-600">
-          {success}
-        </p>
-      )}
-
       <div className="flex justify-end gap-3">
         <button
           type="button"
@@ -355,7 +380,11 @@ export default function RoleForm({
           disabled={isPending}
           className="rounded-xl bg-primary px-6 py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isPending ? "Wird gespeichert..." : "Rolle erstellen"}
+          {isPending
+            ? "Wird gespeichert..."
+            : isEditing
+              ? "Änderungen speichern"
+              : "Rolle erstellen"}
         </button>
       </div>
     </form>

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Users,
   KeyRound,
+  Pencil,
 } from "lucide-react";
 import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -24,30 +25,27 @@ async function RolesContent() {
     roles,
     permissions,
     canCreate,
+    canEdit,
     canDelete,
   ] = await Promise.all([
     prisma.role.findMany({
       orderBy: [
-        {
-          isSystem: "desc",
-        },
-        {
-          name: "asc",
-        },
+        { isSystem: "desc" },
+        { name: "asc" },
       ],
       include: {
-        permissions: true,
+        permissions: {
+          include: {
+            permission: true,
+          },
+        },
         users: true,
       },
     }),
     prisma.permission.findMany({
       orderBy: [
-        {
-          area: "asc",
-        },
-        {
-          action: "asc",
-        },
+        { area: "asc" },
+        { action: "asc" },
       ],
       select: {
         id: true,
@@ -59,10 +57,17 @@ async function RolesContent() {
       },
     }),
     hasPermission("roles.create"),
+    hasPermission("roles.edit"),
     hasPermission("roles.delete"),
   ]);
 
-  const roleList = (
+  const roleList = (openEditForm: (role: {
+    id: string;
+    key: string;
+    name: string;
+    description: string | null;
+    permissionKeys: string[];
+  }) => void) => (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">
@@ -125,15 +130,38 @@ async function RolesContent() {
                 </div>
               </div>
 
-              {canDelete &&
-                !role.isSystem &&
-                role.key !== "ADMIN" && (
+              {!role.isSystem &&
+                role.key !== "ADMIN" &&
+                (canEdit || canDelete) && (
                   <div className="flex flex-wrap gap-2">
-                    <RoleDeleteButton
-                      roleId={role.id}
-                      roleName={role.name}
-                      userCount={role.users.length}
-                    />
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openEditForm({
+                            id: role.id,
+                            key: role.key,
+                            name: role.name,
+                            description: role.description,
+                            permissionKeys: role.permissions.map(
+                              (item) => item.permission.key,
+                            ),
+                          })
+                        }
+                        className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold transition hover:bg-background"
+                      >
+                        <Pencil size={16} />
+                        Bearbeiten
+                      </button>
+                    )}
+
+                    {canDelete && (
+                      <RoleDeleteButton
+                        roleId={role.id}
+                        roleName={role.name}
+                        userCount={role.users.length}
+                      />
+                    )}
                   </div>
                 )}
             </div>
@@ -168,12 +196,16 @@ async function RolesContent() {
         </p>
       </div>
 
-      {canCreate ? (
-        <RoleCreation permissions={permissions}>
+      {canCreate || canEdit ? (
+        <RoleCreation
+          permissions={permissions}
+          canCreate={canCreate}
+          canEdit={canEdit}
+        >
           {roleList}
         </RoleCreation>
       ) : (
-        roleList
+        roleList(() => {})
       )}
     </main>
   );
