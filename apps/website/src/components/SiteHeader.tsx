@@ -9,6 +9,7 @@ import {
   House,
   Gamepad2,
   Trophy,
+  CalendarDays,
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
@@ -38,6 +39,11 @@ const navigationItems = [
     label: "Rangliste",
     href: "/rangliste",
     icon: Trophy,
+  },
+  {
+    label: "Streamplan",
+    href: "/streamplan",
+    icon: CalendarDays,
   },
   {
     label: "Spiele",
