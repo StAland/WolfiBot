@@ -1,9 +1,7 @@
-
 import { prisma } from "./db.js";
 
 interface TwitchStreamData {
   id: string;
-  title: string;
   startDate: Date;
 }
 
@@ -11,24 +9,66 @@ export async function saveStream(
   streamData: TwitchStreamData,
   channelId: string,
 ) {
-  const stream = await prisma.stream.upsert({
+  return prisma.stream.upsert({
     where: {
       twitchId: streamData.id,
     },
     update: {
-      title: streamData.title,
       startedAt: streamData.startDate,
       endedAt: null,
     },
     create: {
       twitchId: streamData.id,
-      title: streamData.title,
       startedAt: streamData.startDate,
       channelId,
     },
   });
+}
 
-  return stream;
+export async function syncStreamTitle(
+  streamId: string,
+  title: string,
+) {
+  const latestSession = await prisma.streamTitleSession.findFirst({
+    where: {
+      streamId,
+    },
+    orderBy: {
+      startedAt: "desc",
+    },
+  });
+
+  // Titel hat sich nicht geändert
+  if (
+    latestSession &&
+    latestSession.endedAt === null &&
+    latestSession.title === title
+  ) {
+    return latestSession;
+  }
+
+  const detectedAt = new Date();
+
+  // Vorherigen Titelabschnitt beenden
+  if (latestSession && latestSession.endedAt === null) {
+    await prisma.streamTitleSession.update({
+      where: {
+        id: latestSession.id,
+      },
+      data: {
+        endedAt: detectedAt,
+      },
+    });
+  }
+
+  // Neuen Titelabschnitt anlegen
+  return prisma.streamTitleSession.create({
+    data: {
+      streamId,
+      title,
+      startedAt: detectedAt,
+    },
+  });
 }
 
 export async function syncStreamCategory(

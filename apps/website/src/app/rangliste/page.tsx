@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from "next/image";
 import { Trophy, Medal, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import GroupFilter from "./GroupFilter";
@@ -95,6 +96,7 @@ export default async function RanglistePage({
           id: true,
           username: true,
           displayName: true,
+          profileImageUrl: true,
         },
       })
     : [];
@@ -226,12 +228,20 @@ export default async function RanglistePage({
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Image
+                        src={user.profileImageUrl ?? "/eiswolfth-logo.png"}
+                        alt={`${user.displayName ?? user.username} Profilbild`}
+                        width={44}
+                        height={44}
+                        className="h-11 w-11 shrink-0 rounded-full object-cover"
+                    />
+
                     <Link
-                      href={`/users/${encodeURIComponent(user.username!)}`}
-                      className="font-semibold transition hover:text-primary"
+                        href={`/users/${encodeURIComponent(user.username!)}`}
+                        className="truncate font-semibold transition hover:text-primary"
                     >
-                      {user.displayName ?? user.username}
+                        {user.displayName ?? user.username}
                     </Link>
                   </div>
 

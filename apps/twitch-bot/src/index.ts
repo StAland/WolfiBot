@@ -14,6 +14,7 @@ import { startChannelPointEventSub } from "./eventsub.js";
 import {
   saveStream,
   syncStreamCategory,
+  syncStreamTitle,
 } from "./stream.js";
 import { syncMissingProfileImages } from "./profile-sync.js";
 
@@ -24,6 +25,16 @@ async function closeStream(streamId: string) {
   const endedAt = new Date();
 
   await prisma.streamCategorySession.updateMany({
+    where: {
+      streamId,
+      endedAt: null,
+    },
+    data: {
+      endedAt,
+    },
+  });
+
+  await prisma.streamTitleSession.updateMany({
     where: {
       streamId,
       endedAt: null,
@@ -149,7 +160,15 @@ async function main() {
         activeStream = null;
       }
 
-      const savedStream = await saveStream(stream, channelId);
+      const savedStream = await saveStream(
+        {
+          id: stream.id,
+          startDate: stream.startDate,
+        },
+        channelId,
+      );
+
+      await syncStreamTitle(savedStream.id, stream.title);
 
       await syncStreamCategory(
         savedStream.id,
