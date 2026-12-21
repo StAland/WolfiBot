@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
@@ -5,7 +6,11 @@ import { connection } from "next/server";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SiteHeader from "@/components/SiteHeader";
-import { getCurrentUser } from "@/lib/auth";
+import {
+  getCurrentUser,
+  hasAnyViewPermission,
+  isAdmin,
+} from "@/lib/auth";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,11 +33,19 @@ async function AuthenticatedSiteHeader() {
 
   const user = await getCurrentUser();
 
+  const [canAccessAdmin, admin] = user
+    ? await Promise.all([
+        hasAnyViewPermission(),
+        isAdmin(),
+      ])
+    : [false, false];
+
   const currentUser = user
     ? {
         displayName:
           user.displayName ?? user.username ?? "Twitch-Benutzer",
-        isAdmin: user.isAdmin,
+        isAdmin: admin,
+        canAccessAdmin,
       }
     : null;
 

@@ -26,6 +26,7 @@ interface SiteHeaderProps {
   currentUser: {
     displayName: string;
     isAdmin: boolean;
+    canAccessAdmin: boolean;
   } | null;
 }
 
@@ -177,7 +178,7 @@ export default function SiteHeader({
           })}
 
           {/* Adminbereich – immer letzter Navigationseintrag */}
-          {currentUser?.isAdmin && (
+          {currentUser?.canAccessAdmin && (
             <Link
               href="/admin"
               aria-current={isActive("/admin") ? "page" : undefined}
@@ -363,7 +364,7 @@ export default function SiteHeader({
               })}
 
               {/* Adminbereich – immer letzter Navigationseintrag */}
-              {currentUser?.isAdmin && (
+              {currentUser?.canAccessAdmin && (
                 <Link
                   href="/admin"
                   aria-current={isActive("/admin") ? "page" : undefined}

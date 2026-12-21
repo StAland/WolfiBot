@@ -95,18 +95,73 @@ export async function hasPermission(
   return permissionCount > 0;
 }
 
-export async function isAdmin() {
+/**
+ * Prüft, ob der Benutzer mindestens eine Berechtigung besitzt,
+ * deren Schlüssel auf ".view" endet.
+ *
+ * Dadurch werden auch zukünftige View-Berechtigungen automatisch
+ * berücksichtigt, ohne diese Funktion anpassen zu müssen.
+ */
+export async function hasAnyViewPermission(): Promise<boolean> {
   const user = await getCurrentUser();
 
   if (!user) {
     return false;
   }
 
-  const adminRole = await prisma.userRole.findUnique({
+  const adminRole = await prisma.userRole.findFirst({
     where: {
-      userId_roleId: {
-        userId: user.id,
-        roleId: "system-role-admin",
+      userId: user.id,
+      role: {
+        key: ADMIN_ROLE_KEY,
+      },
+    },
+    select: {
+      userId: true,
+    },
+  });
+
+  if (adminRole) {
+    return true;
+  }
+
+  const viewPermission = await prisma.permission.findFirst({
+    where: {
+      key: {
+        endsWith: ".view",
+      },
+      roles: {
+        some: {
+          role: {
+            users: {
+              some: {
+                userId: user.id,
+              },
+            },
+          },
+        },
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return viewPermission !== null;
+}
+
+export async function isAdmin(): Promise<boolean> {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return false;
+  }
+
+  const adminRole = await prisma.userRole.findFirst({
+    where: {
+      userId: user.id,
+      role: {
+        key: ADMIN_ROLE_KEY,
       },
     },
     select: {
@@ -124,11 +179,11 @@ export async function requireAdmin() {
     return null;
   }
 
-  const adminRole = await prisma.userRole.findUnique({
+  const adminRole = await prisma.userRole.findFirst({
     where: {
-      userId_roleId: {
-        userId: user.id,
-        roleId: "system-role-admin",
+      userId: user.id,
+      role: {
+        key: ADMIN_ROLE_KEY,
       },
     },
     select: {
