@@ -48,6 +48,7 @@ export async function getCurrentUser() {
   return session.user;
 }
 
+
 export async function hasPermission(
   permissionKey: string,
 ): Promise<boolean> {
@@ -57,23 +58,20 @@ export async function hasPermission(
     return false;
   }
 
-  const userRoles = await prisma.userRole.findMany({
+  const adminRole = await prisma.userRole.findFirst({
     where: {
       userId: user.id,
-    },
-    include: {
       role: {
-        select: {
-          key: true,
-        },
+        key: ADMIN_ROLE_KEY,
       },
+    },
+    select: {
+      userId: true,
     },
   });
 
   // Administratoren besitzen automatisch alle Berechtigungen.
-  if (
-    userRoles.some(({ role }) => role.key === ADMIN_ROLE_KEY)
-  ) {
+  if (adminRole) {
     return true;
   }
 
@@ -83,6 +81,7 @@ export async function hasPermission(
         key: permissionKey,
       },
       role: {
+        isActive: true,
         users: {
           some: {
             userId: user.id,
@@ -95,6 +94,7 @@ export async function hasPermission(
   return permissionCount > 0;
 }
 
+
 /**
  * Prüft, ob der Benutzer mindestens eine Berechtigung besitzt,
  * deren Schlüssel auf ".view" endet.
@@ -102,6 +102,7 @@ export async function hasPermission(
  * Dadurch werden auch zukünftige View-Berechtigungen automatisch
  * berücksichtigt, ohne diese Funktion anpassen zu müssen.
  */
+
 export async function hasAnyViewPermission(): Promise<boolean> {
   const user = await getCurrentUser();
 
@@ -133,6 +134,7 @@ export async function hasAnyViewPermission(): Promise<boolean> {
       roles: {
         some: {
           role: {
+            isActive: true,
             users: {
               some: {
                 userId: user.id,
@@ -149,6 +151,7 @@ export async function hasAnyViewPermission(): Promise<boolean> {
 
   return viewPermission !== null;
 }
+
 
 export async function isAdmin(): Promise<boolean> {
   const user = await getCurrentUser();
