@@ -41,10 +41,6 @@ function toLocalDateTime(date: Date) {
     .slice(0, 16);
 }
 
-function toLocalTime(value: string) {
-  return value.slice(11, 16);
-}
-
 function addHours(value: string, hours: number) {
   const date = new Date(value);
   date.setHours(date.getHours() + hours);
@@ -56,15 +52,6 @@ function shiftDateTime(value: string, milliseconds: number) {
   return toLocalDateTime(
     new Date(new Date(value).getTime() + milliseconds),
   );
-}
-
-function setTimeOnDate(dateValue: string, time: string) {
-  const date = new Date(dateValue);
-  const [hours, minutes] = time.split(":").map(Number);
-
-  date.setHours(hours, minutes, 0, 0);
-
-  return date;
 }
 
 export default function StreamForm({
@@ -128,18 +115,13 @@ export default function StreamForm({
     );
   }
 
-  // Verschiebt den gesamten Zeitplan, wenn sich der Streamstart ändert.
-  function updateStartTime(time: string) {
+  // Verschiebt den gesamten Stream inklusive aller Spiele.
+  function updateStartDateTime(value: string) {
     setGames((current) => {
       if (current.length === 0) return current;
 
-      const newStart = setTimeOnDate(
-        current[0].startsAt,
-        time,
-      );
-
       const delta =
-        newStart.getTime() -
+        new Date(value).getTime() -
         new Date(current[0].startsAt).getTime();
 
       return current.map((game) => ({
@@ -150,66 +132,26 @@ export default function StreamForm({
     });
   }
 
-  // Ändert eine gemeinsame Grenze zwischen zwei Spielen.
-  function updateGameBoundary(index: number, time: string) {
+  // Ändert die gemeinsame Grenze zwischen zwei Spielen.
+  // Das Datum kann dabei ausdrücklich mitgeändert werden.
+  function updateGameBoundary(index: number, value: string) {
     setGames((current) => {
       if (index < 0 || index >= current.length - 1) {
         return current;
-      }
-
-      const previousGame = current[index];
-      const nextGame = current[index + 1];
-
-      let newBoundary = setTimeOnDate(
-        previousGame.startsAt,
-        time,
-      );
-
-      // Wenn die Uhrzeit vor dem Start des vorherigen Spiels liegt,
-      // gehört sie zum folgenden Kalendertag.
-      if (
-        newBoundary.getTime() <=
-        new Date(previousGame.startsAt).getTime()
-      ) {
-        newBoundary.setDate(newBoundary.getDate() + 1);
-      }
-
-      const newBoundaryValue = toLocalDateTime(newBoundary);
-
-      // Falls das nächste Spiel durch die Verschiebung sonst
-      // vor seinem eigenen Ende liegen würde, verschieben wir
-      // die nachfolgenden Spiele um einen Tag weiter.
-      let dayShift = 0;
-
-      while (
-        new Date(
-          shiftDateTime(nextGame.endsAt, dayShift),
-        ).getTime() <= newBoundary.getTime()
-      ) {
-        dayShift += 24 * 60 * 60 * 1000;
       }
 
       return current.map((game, gameIndex) => {
         if (gameIndex === index) {
           return {
             ...game,
-            endsAt: newBoundaryValue,
+            endsAt: value,
           };
         }
 
         if (gameIndex === index + 1) {
           return {
             ...game,
-            startsAt: newBoundaryValue,
-            endsAt: shiftDateTime(game.endsAt, dayShift),
-          };
-        }
-
-        if (gameIndex > index + 1 && dayShift > 0) {
-          return {
-            ...game,
-            startsAt: shiftDateTime(game.startsAt, dayShift),
-            endsAt: shiftDateTime(game.endsAt, dayShift),
+            startsAt: value,
           };
         }
 
@@ -218,25 +160,16 @@ export default function StreamForm({
     });
   }
 
-  function updateEndTime(time: string) {
+  // Ändert ausschließlich das Ende des letzten Spiels.
+  function updateEndDateTime(value: string) {
     setGames((current) => {
       if (current.length === 0) return current;
 
       const lastIndex = current.length - 1;
-      const lastGame = current[lastIndex];
-
-      let newEnd = setTimeOnDate(lastGame.startsAt, time);
-
-      if (
-        newEnd.getTime() <=
-        new Date(lastGame.startsAt).getTime()
-      ) {
-        newEnd.setDate(newEnd.getDate() + 1);
-      }
 
       return current.map((game, index) =>
         index === lastIndex
-          ? { ...game, endsAt: toLocalDateTime(newEnd) }
+          ? { ...game, endsAt: value }
           : game,
       );
     });
@@ -268,15 +201,13 @@ export default function StreamForm({
       const updated = current.filter((game) => game.id !== id);
 
       if (index === 0) {
-        // Beim Entfernen des ersten Spiels beginnt das neue
-        // erste Spiel an der bisherigen Startzeit.
+        // Das neue erste Spiel übernimmt den bisherigen Streamstart.
         updated[0] = {
           ...updated[0],
           startsAt: current[0].startsAt,
         };
       } else {
-        // Beim Entfernen eines mittleren oder letzten Spiels
-        // übernimmt das vorherige Spiel dessen Endzeit.
+        // Das vorherige Spiel übernimmt das Ende des entfernten Spiels.
         updated[index - 1] = {
           ...updated[index - 1],
           endsAt: current[index].endsAt,
@@ -299,18 +230,20 @@ export default function StreamForm({
         return `Bitte gib einen Namen für Spiel ${index + 1} ein.`;
       }
 
-      const duration =
-        new Date(game.endsAt).getTime() -
-        new Date(game.startsAt).getTime();
+      const start = new Date(game.startsAt).getTime();
+      const end = new Date(game.endsAt).getTime();
 
-      if (duration < MIN_GAME_DURATION) {
+      if (
+        Number.isNaN(start) ||
+        Number.isNaN(end) ||
+        end - start < MIN_GAME_DURATION
+      ) {
         return `Spiel ${index + 1} muss mindestens 15 Minuten dauern.`;
       }
 
       if (
         index > 0 &&
-        new Date(games[index - 1].endsAt).getTime() !==
-          new Date(game.startsAt).getTime()
+        new Date(games[index - 1].endsAt).getTime() !== start
       ) {
         return "Die Spiele müssen lückenlos aufeinanderfolgen.";
       }
@@ -469,14 +402,16 @@ export default function StreamForm({
 
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
               <label className="mb-2 block text-sm font-semibold">
-                Startzeit vor Spiel 1
+                Streamstart
               </label>
 
               <input
-                type="time"
+                type="datetime-local"
                 required
-                value={toLocalTime(games[0].startsAt)}
-                onChange={(event) => updateStartTime(event.target.value)}
+                value={games[0].startsAt}
+                onChange={(event) =>
+                  updateStartDateTime(event.target.value)
+                }
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2"
               />
             </div>
@@ -516,13 +451,13 @@ export default function StreamForm({
                 {index < games.length - 1 && (
                   <div className="rounded-lg border border-border bg-surface/50 p-4">
                     <label className="mb-2 block text-sm font-semibold">
-                      Spielwechsel: Spiel {index + 1} zu Spiel {index + 2}
+                      Spielwechsel
                     </label>
 
                     <input
-                      type="time"
+                      type="datetime-local"
                       required
-                      value={toLocalTime(game.endsAt)}
+                      value={game.endsAt}
                       onChange={(event) =>
                         updateGameBoundary(index, event.target.value)
                       }
@@ -535,14 +470,16 @@ export default function StreamForm({
 
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
               <label className="mb-2 block text-sm font-semibold">
-                Endzeit nach Spiel {games.length}
+                Streamende
               </label>
 
               <input
-                type="time"
+                type="datetime-local"
                 required
-                value={toLocalTime(games[games.length - 1].endsAt)}
-                onChange={(event) => updateEndTime(event.target.value)}
+                value={games[games.length - 1].endsAt}
+                onChange={(event) =>
+                  updateEndDateTime(event.target.value)
+                }
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2"
               />
             </div>
