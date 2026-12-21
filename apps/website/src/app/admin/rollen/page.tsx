@@ -7,11 +7,11 @@ import {
   ShieldCheck,
   Users,
   KeyRound,
-  Pencil,
 } from "lucide-react";
 import { hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import RoleCreation from "./RoleCreation";
+import RoleEditButton from "./RoleEditButton";
 import RoleDeleteButton from "./RoleDeleteButton";
 
 async function RolesContent() {
@@ -61,13 +61,7 @@ async function RolesContent() {
     hasPermission("roles.delete"),
   ]);
 
-  const roleList = (openEditForm: (role: {
-    id: string;
-    key: string;
-    name: string;
-    description: string | null;
-    permissionKeys: string[];
-  }) => void) => (
+  const roleList = (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">
@@ -135,24 +129,18 @@ async function RolesContent() {
                 (canEdit || canDelete) && (
                   <div className="flex flex-wrap gap-2">
                     {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openEditForm({
-                            id: role.id,
-                            key: role.key,
-                            name: role.name,
-                            description: role.description,
-                            permissionKeys: role.permissions.map(
-                              (item) => item.permission.key,
-                            ),
-                          })
-                        }
-                        className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold transition hover:bg-background"
-                      >
-                        <Pencil size={16} />
-                        Bearbeiten
-                      </button>
+                      <RoleEditButton
+                        role={{
+                          id: role.id,
+                          key: role.key,
+                          name: role.name,
+                          description: role.description,
+                          permissionKeys: role.permissions.map(
+                            (item) => item.permission.key,
+                          ),
+                        }}
+                        permissions={permissions}
+                      />
                     )}
 
                     {canDelete && (
@@ -196,16 +184,12 @@ async function RolesContent() {
         </p>
       </div>
 
-      {canCreate || canEdit ? (
-        <RoleCreation
-          permissions={permissions}
-          canCreate={canCreate}
-          canEdit={canEdit}
-        >
+      {canCreate ? (
+        <RoleCreation permissions={permissions}>
           {roleList}
         </RoleCreation>
       ) : (
-        roleList(() => {})
+        roleList
       )}
     </main>
   );
