@@ -47,6 +47,51 @@ export async function getCurrentUser() {
   return session.user;
 }
 
+export async function hasPermission(
+  permissionKey: string,
+): Promise<boolean> {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return false;
+  }
+
+  const userRoles = await prisma.userRole.findMany({
+    where: {
+      userId: user.id,
+    },
+    include: {
+      role: {
+        select: {
+          key: true,
+        },
+      },
+    },
+  });
+
+  // Administratoren besitzen automatisch alle Berechtigungen.
+  if (userRoles.some(({ role }) => role.key === "ADMIN")) {
+    return true;
+  }
+
+  const permissionCount = await prisma.rolePermission.count({
+    where: {
+      permission: {
+        key: permissionKey,
+      },
+      role: {
+        users: {
+          some: {
+            userId: user.id,
+          },
+        },
+      },
+    },
+  });
+
+  return permissionCount > 0;
+}
+
 export async function isAdmin() {
   const user = await getCurrentUser();
 
