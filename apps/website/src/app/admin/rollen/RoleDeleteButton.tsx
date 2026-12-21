@@ -8,22 +8,25 @@ import { deleteRoleAction } from "./actions";
 interface RoleDeleteButtonProps {
   roleId: string;
   roleName: string;
+  userCount: number;
 }
 
 export default function RoleDeleteButton({
   roleId,
   roleName,
+  userCount,
 }: RoleDeleteButtonProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
   function handleDelete() {
-    const confirmed = window.confirm(
-      `Möchtest du die Rolle "${roleName}" wirklich löschen?\n\nDabei werden auch alle Benutzerzuweisungen dieser Rolle entfernt. Diese Aktion kann nicht rückgängig gemacht werden.`,
-    );
+    const message =
+      userCount > 0
+        ? `Möchtest du die Rolle "${roleName}" wirklich löschen?\n\nDabei werden auch alle ${userCount} Benutzerzuweisungen dieser Rolle entfernt. Diese Aktion kann nicht rückgängig gemacht werden.`
+        : `Möchtest du die Rolle "${roleName}" wirklich löschen?\n\nDiese Aktion kann nicht rückgängig gemacht werden.`;
 
-    if (!confirmed) {
+    if (!window.confirm(message)) {
       return;
     }
 
@@ -33,7 +36,9 @@ export default function RoleDeleteButton({
       const result = await deleteRoleAction(roleId);
 
       if (!result.success) {
-        setError(result.error ?? "Die Rolle konnte nicht gelöscht werden.");
+        setError(
+          result.error ?? "Die Rolle konnte nicht gelöscht werden.",
+        );
         return;
       }
 

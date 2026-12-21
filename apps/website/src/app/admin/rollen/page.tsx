@@ -1,3 +1,4 @@
+
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -111,24 +112,29 @@ async function RolesContent() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-muted">
-                <Users size={16} />
-                {role.users.length} Benutzer
-              </div>
+            <div className="flex flex-col items-start gap-3">
+              <div className="flex flex-wrap gap-4 text-sm text-muted">
+                <div className="flex items-center gap-2">
+                  <Users size={16} />
+                  {role.users.length} Benutzer
+                </div>
 
-              <div className="flex items-center gap-2 text-sm text-muted">
-                <KeyRound size={16} />
-                {role.permissions.length} Berechtigungen
+                <div className="flex items-center gap-2">
+                  <KeyRound size={16} />
+                  {role.permissions.length} Berechtigungen
+                </div>
               </div>
 
               {canDelete &&
                 !role.isSystem &&
                 role.key !== "ADMIN" && (
-                  <RoleDeleteButton
-                    roleId={role.id}
-                    roleName={role.name}
-                  />
+                  <div className="flex flex-wrap gap-2">
+                    <RoleDeleteButton
+                      roleId={role.id}
+                      roleName={role.name}
+                      userCount={role.users.length}
+                    />
+                  </div>
                 )}
             </div>
           </div>
