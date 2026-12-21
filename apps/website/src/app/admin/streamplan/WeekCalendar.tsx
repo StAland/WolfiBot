@@ -360,26 +360,10 @@ export default function WeekCalendar({
                     className={`absolute left-1 right-1 z-10 flex flex-col overflow-hidden rounded-lg border text-xs ${
                       stream.isCancelled
                         ? "border-red-500/40 bg-red-500/10 text-red-500"
-                        : "border-primary/40 bg-primary/10 text-foreground"
+                        : "border-primary/40 bg-surface text-foreground"
                     }`}
                   >
-                    <div className="shrink-0 border-b border-border/70 bg-primary/10 p-2">
-                      <span className="block truncate font-semibold">
-                        {stream.title}
-                      </span>
-
-                      <span className="block truncate opacity-75">
-                        {formatTime(start)} – {formatTime(end)}
-                      </span>
-
-                      {stream.isCancelled && (
-                        <span className="block font-semibold">
-                          Abgesagt
-                        </span>
-                      )}
-                    </div>
-
-                    {sortedGames.length > 0 && (
+                    {sortedGames.length > 0 ? (
                       <div className="flex min-h-0 flex-1 flex-col">
                         {sortedGames.map((game, index) => {
                           const gameStart = new Date(game.startsAt);
@@ -390,6 +374,15 @@ export default function WeekCalendar({
                             1,
                           );
 
+                          const normalColors = [
+                            "bg-blue-500/40",
+                            "bg-indigo-500/40",
+                          ];
+
+                          const backgroundColor = stream.isCancelled
+                            ? "bg-red-500/20"
+                            : normalColors[index % normalColors.length];
+
                           return (
                             <div
                               key={game.id}
@@ -397,22 +390,28 @@ export default function WeekCalendar({
                                 flexGrow: duration,
                                 flexBasis: 0,
                               }}
-                              className={`flex min-h-0 flex-col justify-center overflow-hidden px-2 py-1 ${
+                              className={`flex min-h-0 flex-col justify-center overflow-hidden px-2 py-1 ${backgroundColor} ${
                                 index > 0
-                                  ? "border-t border-border/70"
+                                  ? "border-t-2 border-border"
                                   : ""
                               }`}
                             >
                               <span className="truncate font-semibold">
                                 {game.name}
                               </span>
-
-                              <span className="truncate opacity-75">
-                                {formatTime(gameStart)} – {formatTime(gameEnd)}
-                              </span>
                             </div>
                           );
                         })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-1 items-center justify-center p-2 text-center opacity-75">
+                        Keine Spiele eingetragen
+                      </div>
+                    )}
+
+                    {stream.isCancelled && (
+                      <div className="shrink-0 border-t border-red-500/30 bg-red-500/10 px-2 py-1 text-center font-semibold">
+                        Abgesagt
                       </div>
                     )}
                   </div>

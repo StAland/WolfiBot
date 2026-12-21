@@ -3,19 +3,31 @@
 
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
-import { createPlannedStream } from "./actions";
-
-interface StreamFormProps {
-  initialDate: Date;
-  onCancel: () => void;
-  onSuccess: () => void;
-}
+import {
+  createPlannedStream,
+  updatePlannedStream,
+} from "./actions";
 
 interface GameInput {
   id: string;
   name: string;
   startsAt: string;
   endsAt: string;
+}
+
+interface EditableStream {
+  id: string;
+  title: string;
+  description: string | null;
+  scheduledAt: string;
+  games: GameInput[];
+}
+
+interface StreamFormProps {
+  initialDate: Date;
+  initialStream?: EditableStream;
+  onCancel: () => void;
+  onSuccess: () => void;
 }
 
 function toLocalDateTime(date: Date) {
@@ -35,22 +47,42 @@ function addHours(value: string, hours: number) {
 
 export default function StreamForm({
   initialDate,
+  initialStream,
   onCancel,
   onSuccess,
 }: StreamFormProps) {
-  const initialStart = toLocalDateTime(initialDate);
+  const initialStart = toLocalDateTime(
+    initialStream
+      ? new Date(initialStream.scheduledAt)
+      : initialDate,
+  );
 
   const [scheduledAt, setScheduledAt] = useState(initialStart);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [games, setGames] = useState<GameInput[]>([
-    {
-      id: "initial-game",
-      name: "",
-      startsAt: initialStart,
-      endsAt: addHours(initialStart, 2),
-    },
-  ]);
+
+  const [title, setTitle] = useState(
+    initialStream?.title ?? "",
+  );
+
+  const [description, setDescription] = useState(
+    initialStream?.description ?? "",
+  );
+
+  const [games, setGames] = useState<GameInput[]>(
+    initialStream
+      ? initialStream.games.map((game) => ({
+          ...game,
+          startsAt: toLocalDateTime(new Date(game.startsAt)),
+          endsAt: toLocalDateTime(new Date(game.endsAt)),
+        }))
+      : [
+          {
+            id: "initial-game",
+            name: "",
+            startsAt: initialStart,
+            endsAt: addHours(initialStart, 2),
+          },
+        ],
+  );
 
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -104,7 +136,7 @@ export default function StreamForm({
     setIsSaving(true);
 
     try {
-      const result = await createPlannedStream({
+      const input = {
         scheduledAt: new Date(scheduledAt).toISOString(),
         title,
         description,
@@ -113,10 +145,19 @@ export default function StreamForm({
           startsAt: new Date(game.startsAt).toISOString(),
           endsAt: new Date(game.endsAt).toISOString(),
         })),
-      });
+      };
+
+      const result = initialStream
+        ? await updatePlannedStream({
+            plannedStreamId: initialStream.id,
+            ...input,
+          })
+        : await createPlannedStream(input);
 
       if (!result.success) {
-        setError(result.error ?? "Der Stream konnte nicht gespeichert werden.");
+        setError(
+          result.error ?? "Der Stream konnte nicht gespeichert werden.",
+        );
         return;
       }
 
@@ -133,7 +174,7 @@ export default function StreamForm({
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-xl">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-xl font-bold">
-            Neuen Stream planen
+            {initialStream ? "Stream bearbeiten" : "Neuen Stream planen"}
           </h2>
 
           <button
@@ -298,7 +339,11 @@ export default function StreamForm({
               disabled={isSaving}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              {isSaving ? "Wird gespeichert ..." : "Stream speichern"}
+              {isSaving
+                ? "Wird gespeichert ..."
+                : initialStream
+                  ? "Änderungen speichern"
+                  : "Stream speichern"}
             </button>
           </div>
         </form>
