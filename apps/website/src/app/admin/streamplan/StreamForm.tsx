@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import {
   createPlannedStream,
+  createPlannedStreamSeries,
   updatePlannedStream,
   deletePlannedStream,
   cancelPlannedStream,
@@ -36,6 +37,7 @@ interface StreamFormProps {
 }
 
 const MIN_GAME_DURATION = 15 * 60 * 1000;
+const MAX_SERIES_STREAMS = 53;
 
 function toLocalDateTime(date: Date) {
   const offset = date.getTimezoneOffset() * 60000;
@@ -56,6 +58,28 @@ function shiftDateTime(value: string, milliseconds: number) {
   return toLocalDateTime(
     new Date(new Date(value).getTime() + milliseconds),
   );
+}
+
+function addWeeks(value: string, weeks: number) {
+  const date = new Date(value);
+  date.setDate(date.getDate() + weeks * 7);
+
+  return toLocalDateTime(date);
+}
+
+function getDatePart(value: string) {
+  return value.slice(0, 10);
+}
+
+function addDaysToDate(value: string, days: number) {
+  const date = new Date(`${value}T12:00:00`);
+  date.setDate(date.getDate() + days);
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 export default function StreamForm({
@@ -105,6 +129,11 @@ export default function StreamForm({
             endsAt: addHours(initialStart, 2),
           },
         ],
+  );
+
+  const [repeatWeekly, setRepeatWeekly] = useState(false);
+  const [repeatUntil, setRepeatUntil] = useState(
+    addDaysToDate(getDatePart(initialStart), 28),
   );
 
   const [error, setError] = useState("");
@@ -272,6 +301,43 @@ export default function StreamForm({
       return;
     }
 
+    if (repeatWeekly && initialStream) {
+      setError(
+        "Eine bestehende Serie kann derzeit nicht nachträglich erweitert werden.",
+      );
+      return;
+    }
+
+    if (repeatWeekly) {
+      const firstDate = getDatePart(games[0].startsAt);
+
+      if (!repeatUntil || repeatUntil <= firstDate) {
+        setError(
+          "Das Enddatum muss mindestens eine Woche nach dem ersten Stream liegen.",
+        );
+        return;
+      }
+
+      const daysDifference =
+        (new Date(`${repeatUntil}T12:00:00`).getTime() -
+          new Date(`${firstDate}T12:00:00`).getTime()) /
+        (24 * 60 * 60 * 1000);
+
+      const additionalStreams = Math.floor(daysDifference / 7);
+
+      if (additionalStreams < 1) {
+        setError("Bitte wähle ein späteres Enddatum.");
+        return;
+      }
+
+      if (additionalStreams + 1 > MAX_SERIES_STREAMS) {
+        setError(
+          "Eine Serie darf höchstens 53 Termine enthalten (52 Wiederholungen).",
+        );
+        return;
+      }
+    }
+
     setIsSaving(true);
 
     try {
@@ -286,12 +352,66 @@ export default function StreamForm({
         })),
       };
 
-      const result = initialStream
-        ? await updatePlannedStream({
-            plannedStreamId: initialStream.id,
-            ...input,
-          })
-        : await createPlannedStream(input);
+      let result;
+
+      if (initialStream) {
+        result = await updatePlannedStream({
+          plannedStreamId: initialStream.id,
+          ...input,
+        });
+      } else if (repeatWeekly) {
+        const occurrences = [];
+        const firstDate = getDatePart(games[0].startsAt);
+
+        for (
+          let week = 0;
+          ;
+          week++
+        ) {
+          const occurrenceStart = addWeeks(
+            games[0].startsAt,
+            week,
+          );
+
+          if (getDatePart(occurrenceStart) > repeatUntil) {
+            break;
+          }
+
+          occurrences.push({
+            scheduledAt: new Date(
+              occurrenceStart,
+            ).toISOString(),
+            title,
+            description,
+            games: games.map((game) => ({
+              name: game.name,
+              startsAt: new Date(
+                addWeeks(game.startsAt, week),
+              ).toISOString(),
+              endsAt: new Date(
+                addWeeks(game.endsAt, week),
+              ).toISOString(),
+            })),
+          });
+
+          if (occurrences.length > MAX_SERIES_STREAMS) {
+            throw new Error(
+              "Die Serie enthält zu viele Termine.",
+            );
+          }
+        }
+
+        if (occurrences.length < 2) {
+          setError(
+            "Das Enddatum muss mindestens eine Woche nach dem ersten Stream liegen.",
+          );
+          return;
+        }
+
+        result = await createPlannedStreamSeries(occurrences);
+      } else {
+        result = await createPlannedStream(input);
+      }
 
       if (!result.success) {
         setError(
@@ -301,8 +421,12 @@ export default function StreamForm({
       }
 
       onSuccess();
-    } catch {
-      setError("Beim Speichern ist ein Fehler aufgetreten.");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Beim Speichern ist ein Fehler aufgetreten.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -431,6 +555,53 @@ export default function StreamForm({
               className="w-full rounded-lg border border-border bg-surface px-3 py-2"
             />
           </div>
+
+          {!initialStream && (
+            <div className="rounded-lg border border-border p-4">
+              <label className="flex items-center gap-3 font-medium">
+                <input
+                  type="checkbox"
+                  checked={repeatWeekly}
+                  onChange={(event) =>
+                    setRepeatWeekly(event.target.checked)
+                  }
+                  className="h-4 w-4 accent-primary"
+                />
+                Wöchentlich wiederholen
+              </label>
+
+              {repeatWeekly && (
+                <div className="mt-4 space-y-2">
+                  <label
+                    htmlFor="repeat-until"
+                    className="block text-sm font-medium"
+                  >
+                    Wiederholen bis einschließlich
+                  </label>
+
+                  <input
+                    id="repeat-until"
+                    type="date"
+                    required
+                    min={addDaysToDate(
+                      getDatePart(games[0].startsAt),
+                      7,
+                    )}
+                    value={repeatUntil}
+                    onChange={(event) =>
+                      setRepeatUntil(event.target.value)
+                    }
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-2"
+                  />
+
+                  <p className="text-xs text-muted">
+                    Der erste Termin zählt mit. Es werden maximal
+                    52 zusätzliche Termine angelegt.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -593,7 +764,9 @@ export default function StreamForm({
                   ? "Wird gespeichert ..."
                   : initialStream
                     ? "Änderungen speichern"
-                    : "Stream speichern"}
+                    : repeatWeekly
+                      ? "Serie erstellen"
+                      : "Stream speichern"}
               </button>
             </div>
           </div>

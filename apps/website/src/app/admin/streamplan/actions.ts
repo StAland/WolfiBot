@@ -27,7 +27,10 @@ type ActionResult =
   | { success: false; error: string };
 
 const MIN_GAME_DURATION = 15 * 60 * 1000;
+const MIN_WEEK_INTERVAL = 6 * 24 * 60 * 60 * 1000 + 23 * 60 * 60 * 1000;
+const MAX_WEEK_INTERVAL = 7 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000;
 const MAX_GAMES = 30;
+const MAX_SERIES_STREAMS = 53;
 const MAX_TITLE_LENGTH = 150;
 const MAX_GAME_NAME_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 2000;
@@ -145,12 +148,10 @@ function validateInput(input: unknown) {
     });
   }
 
-  // Der Stream beginnt exakt mit dem ersten Spiel.
   if (scheduledAt.getTime() !== games[0].startsAt.getTime()) {
     return null;
   }
 
-  // Alle Spiele müssen direkt aufeinanderfolgen.
   for (let index = 1; index < games.length; index++) {
     const previousGame = games[index - 1];
     const currentGame = games[index];
@@ -208,6 +209,91 @@ export async function createPlannedStream(
         create: data.games,
       },
     },
+  });
+
+  revalidateStreamplan();
+
+  return { success: true };
+}
+
+export async function createPlannedStreamSeries(
+  inputs: unknown,
+): Promise<ActionResult> {
+  if (
+    !Array.isArray(inputs) ||
+    inputs.length < 2 ||
+    inputs.length > MAX_SERIES_STREAMS
+  ) {
+    return {
+      success: false,
+      error: "Die wöchentliche Serie muss zwischen 2 und 53 Terminen enthalten.",
+    };
+  }
+
+  const validatedStreams = inputs.map(validateInput);
+
+  if (validatedStreams.some((stream) => stream === null)) {
+    return invalidInputResponse();
+  }
+
+  const streams = validatedStreams.filter(
+    (stream): stream is NonNullable<typeof stream> => stream !== null,
+  );
+
+  const firstStream = streams[0];
+
+  for (let index = 1; index < streams.length; index++) {
+    const previous = streams[index - 1];
+    const current = streams[index];
+    const interval =
+      current.scheduledAt.getTime() -
+      previous.scheduledAt.getTime();
+
+    if (
+      interval < MIN_WEEK_INTERVAL ||
+      interval > MAX_WEEK_INTERVAL ||
+      current.title !== firstStream.title ||
+      current.description !== firstStream.description ||
+      current.games.length !== firstStream.games.length
+    ) {
+      return {
+        success: false,
+        error: "Die Serientermine sind ungültig oder nicht wöchentlich.",
+      };
+    }
+
+    for (let gameIndex = 0; gameIndex < current.games.length; gameIndex++) {
+      if (
+        current.games[gameIndex].name !==
+        firstStream.games[gameIndex].name
+      ) {
+        return {
+          success: false,
+          error: "Die Spiele müssen bei allen Serienterminen übereinstimmen.",
+        };
+      }
+    }
+  }
+
+  const canCreate = await hasPermission("streamplan.create");
+
+  if (!canCreate) {
+    return { success: false, error: "Keine Berechtigung." };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (const stream of streams) {
+      await tx.plannedStream.create({
+        data: {
+          scheduledAt: stream.scheduledAt,
+          title: stream.title,
+          description: stream.description,
+          games: {
+            create: stream.games,
+          },
+        },
+      });
+    }
   });
 
   revalidateStreamplan();
