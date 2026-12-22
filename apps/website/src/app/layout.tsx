@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -70,7 +71,7 @@ export default function RootLayout({
             {children}
 
             <footer className="w-full border-t border-border py-5">
-              <div className="mx-auto flex max-w-7xl justify-center px-6">
+              <div className="mx-auto flex max-w-7xl justify-center gap-6 px-6">
                 <a
                   href="https://rahft.com/talents/eiswolfth/#imprint"
                   target="_blank"
@@ -79,6 +80,13 @@ export default function RootLayout({
                 >
                   Impressum
                 </a>
+
+                <Link
+                  href="/datenschutz"
+                  className="text-sm text-muted transition-colors hover:text-foreground"
+                >
+                  Datenschutz
+                </Link>
               </div>
             </footer>
           </div>

@@ -19,7 +19,7 @@ type HomeProps = {
   }>;
 };
 
-export default async function Home({ searchParams }: HomeProps) {
+async function HomeStatus({ searchParams }: HomeProps) {
   const { login } = await searchParams;
 
   const showOptIn = login === "opted_out";
@@ -60,6 +60,102 @@ export default async function Home({ searchParams }: HomeProps) {
 
   const status = login ? statusMessages[login] : undefined;
 
+  if (!status && !showOptIn) {
+    return null;
+  }
+
+  return (
+    <>
+      {status && (
+        <section
+          role="status"
+          className={`mb-10 flex items-start gap-4 rounded-2xl border p-6 ${
+            status.type === "success"
+              ? "border-green-500/40 bg-green-500/5"
+              : "border-red-500/40 bg-red-500/5"
+          }`}
+        >
+          {status.type === "success" ? (
+            <CheckCircle2
+              size={26}
+              className="shrink-0 text-green-500"
+            />
+          ) : (
+            <AlertTriangle
+              size={26}
+              className="shrink-0 text-red-500"
+            />
+          )}
+
+          <div>
+            <h2 className="text-xl font-bold">{status.title}</h2>
+            <p className="mt-2 leading-relaxed text-foreground">
+              {status.message}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {showOptIn && (
+        <section
+          aria-labelledby="opt-in-heading"
+          className="mb-10 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6 md:p-8"
+        >
+          <div className="flex items-start gap-4">
+            <div className="rounded-xl bg-amber-500/10 p-3 text-amber-500">
+              <ShieldAlert size={26} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h2
+                id="opt-in-heading"
+                className="text-xl font-bold"
+              >
+                Datenspeicherung ist deaktiviert
+              </h2>
+
+              <p className="mt-3 leading-relaxed text-foreground">
+                Du hast dich zuvor gegen die Speicherung deiner
+                Daten im Eiswolfth Achievement-System entschieden.
+                Deshalb wurden deine bisherigen Achievements,
+                Fortschritte, Sitzungen und Rollenzuweisungen
+                gelöscht.
+              </p>
+
+              <p className="mt-3 leading-relaxed text-foreground">
+                Wenn du die Datenspeicherung wieder erlauben
+                möchtest, kannst du dein Opt-out hier ausdrücklich
+                zurücknehmen. Du startest anschließend mit einem
+                leeren Profil. Frühere Achievements und Rollen
+                werden nicht wiederhergestellt.
+              </p>
+
+              <form
+                method="POST"
+                action="/api/auth/twitch/opt-in"
+                className="mt-6"
+              >
+                <button
+                  type="submit"
+                  className="rounded-xl bg-primary px-6 py-3 font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Opt-out aufheben und anmelden
+                </button>
+              </form>
+
+              <p className="mt-4 text-sm text-muted">
+                Wenn du deine Entscheidung nicht ändern möchtest,
+                kannst du diese Seite einfach verlassen.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function Home({ searchParams }: HomeProps) {
   return (
     <main
       id="top"
@@ -71,91 +167,9 @@ export default async function Home({ searchParams }: HomeProps) {
       </div>
 
       <div className="relative mx-auto max-w-7xl px-6 py-12 md:py-16">
-        {status && (
-          <section
-            role="status"
-            className={`mb-10 flex items-start gap-4 rounded-2xl border p-6 ${
-              status.type === "success"
-                ? "border-green-500/40 bg-green-500/5"
-                : "border-red-500/40 bg-red-500/5"
-            }`}
-          >
-            {status.type === "success" ? (
-              <CheckCircle2
-                size={26}
-                className="shrink-0 text-green-500"
-              />
-            ) : (
-              <AlertTriangle
-                size={26}
-                className="shrink-0 text-red-500"
-              />
-            )}
-
-            <div>
-              <h2 className="text-xl font-bold">{status.title}</h2>
-              <p className="mt-2 leading-relaxed text-foreground">
-                {status.message}
-              </p>
-            </div>
-          </section>
-        )}
-
-        {showOptIn && (
-          <section
-            aria-labelledby="opt-in-heading"
-            className="mb-10 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6 md:p-8"
-          >
-            <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-amber-500/10 p-3 text-amber-500">
-                <ShieldAlert size={26} />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <h2
-                  id="opt-in-heading"
-                  className="text-xl font-bold"
-                >
-                  Datenspeicherung ist deaktiviert
-                </h2>
-
-                <p className="mt-3 leading-relaxed text-foreground">
-                  Du hast dich zuvor gegen die Speicherung deiner
-                  Daten im Eiswolfth Achievement-System entschieden.
-                  Deshalb wurden deine bisherigen Achievements,
-                  Fortschritte, Sitzungen und Rollenzuweisungen
-                  gelöscht.
-                </p>
-
-                <p className="mt-3 leading-relaxed text-foreground">
-                  Wenn du die Datenspeicherung wieder erlauben
-                  möchtest, kannst du dein Opt-out hier ausdrücklich
-                  zurücknehmen. Du startest anschließend mit einem
-                  leeren Profil. Frühere Achievements und Rollen
-                  werden nicht wiederhergestellt.
-                </p>
-
-                <form
-                  method="POST"
-                  action="/api/auth/twitch/opt-in"
-                  className="mt-6"
-                >
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-primary px-6 py-3 font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    Opt-out aufheben und anmelden
-                  </button>
-                </form>
-
-                <p className="mt-4 text-sm text-muted">
-                  Wenn du deine Entscheidung nicht ändern möchtest,
-                  kannst du diese Seite einfach verlassen.
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
+        <Suspense fallback={null}>
+          <HomeStatus searchParams={searchParams} />
+        </Suspense>
 
         {/* Hero */}
         <section
