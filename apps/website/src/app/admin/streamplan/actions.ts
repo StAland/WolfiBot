@@ -22,6 +22,10 @@ interface UpdatePlannedStreamInput extends PlannedStreamInput {
   plannedStreamId: string;
 }
 
+type ActionResult =
+  | { success: true }
+  | { success: false; error: string };
+
 const MIN_GAME_DURATION = 15 * 60 * 1000;
 const MAX_GAMES = 30;
 const MAX_TITLE_LENGTH = 150;
@@ -172,7 +176,7 @@ function revalidateStreamplan() {
   revalidatePath("/streamplan");
 }
 
-function invalidInputResponse() {
+function invalidInputResponse(): ActionResult {
   return {
     success: false,
     error:
@@ -182,7 +186,7 @@ function invalidInputResponse() {
 
 export async function createPlannedStream(
   input: PlannedStreamInput,
-) {
+): Promise<ActionResult> {
   const data = validateInput(input);
 
   if (!data) {
@@ -213,7 +217,7 @@ export async function createPlannedStream(
 
 export async function updatePlannedStream(
   input: UpdatePlannedStreamInput,
-) {
+): Promise<ActionResult> {
   if (!isObject(input) || !validateId(input.plannedStreamId)) {
     return invalidInputResponse();
   }
@@ -271,7 +275,7 @@ export async function updatePlannedStream(
 
 export async function deletePlannedStream(
   plannedStreamId: string,
-) {
+): Promise<ActionResult> {
   if (!validateId(plannedStreamId)) {
     return {
       success: false,
@@ -304,7 +308,7 @@ export async function deletePlannedStream(
 export async function cancelPlannedStream(
   plannedStreamId: string,
   isCancelled: boolean,
-) {
+): Promise<ActionResult> {
   if (
     !validateId(plannedStreamId) ||
     typeof isCancelled !== "boolean"
