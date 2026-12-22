@@ -24,6 +24,8 @@ interface CalendarStream {
   description: string | null;
   scheduledAt: string;
   isCancelled: boolean;
+  canDisable: boolean;
+  canEnable: boolean;
   games: CalendarGame[];
 }
 

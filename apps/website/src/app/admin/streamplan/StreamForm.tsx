@@ -7,6 +7,7 @@ import {
   createPlannedStream,
   updatePlannedStream,
   deletePlannedStream,
+  cancelPlannedStream,
 } from "./actions";
 
 interface GameInput {
@@ -21,6 +22,9 @@ interface EditableStream {
   title: string;
   description: string | null;
   scheduledAt: string;
+  isCancelled: boolean;
+  canDisable: boolean;
+  canEnable: boolean;
   games: GameInput[];
 }
 
@@ -106,6 +110,7 @@ export default function StreamForm({
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isChangingStatus, setIsChangingStatus] = useState(false);
 
   function updateGameName(id: string, name: string) {
     setGames((current) =>
@@ -133,7 +138,6 @@ export default function StreamForm({
   }
 
   // Ändert die gemeinsame Grenze zwischen zwei Spielen.
-  // Das Datum kann dabei ausdrücklich mitgeändert werden.
   function updateGameBoundary(index: number, value: string) {
     setGames((current) => {
       if (index < 0 || index >= current.length - 1) {
@@ -201,13 +205,11 @@ export default function StreamForm({
       const updated = current.filter((game) => game.id !== id);
 
       if (index === 0) {
-        // Das neue erste Spiel übernimmt den bisherigen Streamstart.
         updated[0] = {
           ...updated[0],
           startsAt: current[0].startsAt,
         };
       } else {
-        // Das vorherige Spiel übernimmt das Ende des entfernten Spiels.
         updated[index - 1] = {
           ...updated[index - 1],
           endsAt: current[index].endsAt,
@@ -307,7 +309,7 @@ export default function StreamForm({
   }
 
   async function handleDelete() {
-    if (!initialStream) return;
+    if (!initialStream || isDeleting) return;
 
     const confirmed = window.confirm(
       "Möchtest du diesen Stream wirklich unwiderruflich löschen?",
@@ -336,6 +338,49 @@ export default function StreamForm({
     }
   }
 
+  async function handleToggleCancellation() {
+    if (!initialStream || isChangingStatus) return;
+
+    const nextCancelledState = !initialStream.isCancelled;
+
+    const confirmed = window.confirm(
+      nextCancelledState
+        ? "Möchtest du diesen Stream wirklich absagen?"
+        : "Möchtest du die Absage dieses Streams wirklich zurücknehmen?",
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setIsChangingStatus(true);
+
+    try {
+      const result = await cancelPlannedStream(
+        initialStream.id,
+        nextCancelledState,
+      );
+
+      if (!result.success) {
+        setError(
+          result.error ??
+            "Der Status des Streams konnte nicht geändert werden.",
+        );
+        return;
+      }
+
+      onSuccess();
+    } catch {
+      setError(
+        "Beim Ändern des Streamstatus ist ein Fehler aufgetreten.",
+      );
+    } finally {
+      setIsChangingStatus(false);
+    }
+  }
+
+  const isBusy =
+    isSaving || isDeleting || isChangingStatus;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-xl">
@@ -348,7 +393,8 @@ export default function StreamForm({
             type="button"
             onClick={onCancel}
             aria-label="Schließen"
-            className="rounded-lg p-2 transition hover:bg-surface"
+            disabled={isBusy}
+            className="rounded-lg p-2 transition hover:bg-surface disabled:opacity-50"
           >
             <X size={20} />
           </button>
@@ -492,33 +538,55 @@ export default function StreamForm({
           )}
 
           <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-4">
-            {initialStream ? (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={isSaving || isDeleting}
-                className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-500 transition hover:bg-red-500/10 disabled:opacity-50"
-              >
-                <Trash2 size={16} />
-                {isDeleting ? "Wird gelöscht ..." : "Stream löschen"}
-              </button>
-            ) : (
-              <div />
-            )}
+            <div className="flex flex-wrap gap-2">
+              {initialStream &&
+                (initialStream.isCancelled
+                  ? initialStream.canEnable
+                  : initialStream.canDisable) && (
+                  <button
+                    type="button"
+                    onClick={handleToggleCancellation}
+                    disabled={isBusy}
+                    className={`rounded-lg border px-4 py-2 text-sm transition disabled:opacity-50 ${
+                      initialStream.isCancelled
+                        ? "border-green-500/30 text-green-600 hover:bg-green-500/10"
+                        : "border-orange-500/30 text-orange-500 hover:bg-orange-500/10"
+                    }`}
+                  >
+                    {isChangingStatus
+                      ? "Wird geändert ..."
+                      : initialStream.isCancelled
+                        ? "Absage zurücknehmen"
+                        : "Stream absagen"}
+                  </button>
+                )}
+
+              {initialStream && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={isBusy}
+                  className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-500 transition hover:bg-red-500/10 disabled:opacity-50"
+                >
+                  <Trash2 size={16} />
+                  {isDeleting ? "Wird gelöscht ..." : "Stream löschen"}
+                </button>
+              )}
+            </div>
 
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={onCancel}
-                disabled={isSaving || isDeleting}
-                className="rounded-lg border border-border px-4 py-2 text-sm transition hover:bg-surface"
+                disabled={isBusy}
+                className="rounded-lg border border-border px-4 py-2 text-sm transition hover:bg-surface disabled:opacity-50"
               >
                 Abbrechen
               </button>
 
               <button
                 type="submit"
-                disabled={isSaving || isDeleting}
+                disabled={isBusy}
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
               >
                 {isSaving

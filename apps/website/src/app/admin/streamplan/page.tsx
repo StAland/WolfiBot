@@ -14,6 +14,11 @@ async function StreamplanContent() {
     redirect("/");
   }
 
+  const [canDisable, canEnable] = await Promise.all([
+    hasPermission("streamplan.disable"),
+    hasPermission("streamplan.enable"),
+  ]);
+
   const streams = await prisma.plannedStream.findMany({
     orderBy: {
       scheduledAt: "asc",
@@ -33,6 +38,8 @@ async function StreamplanContent() {
     description: stream.description,
     scheduledAt: stream.scheduledAt.toISOString(),
     isCancelled: stream.isCancelled,
+    canDisable,
+    canEnable,
     games: stream.games.map((game) => ({
       id: game.id,
       name: game.name,
