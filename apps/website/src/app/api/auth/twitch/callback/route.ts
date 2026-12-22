@@ -3,6 +3,7 @@ import { config } from "dotenv";
 import path from "node:path";
 import {
   createHash,
+  createHmac,
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
@@ -36,6 +37,8 @@ interface TwitchUserResponse {
 const SESSION_DURATION_DAYS = 30;
 const SESSION_COOKIE_NAME = "wolfiachievements_session";
 const STATE_COOKIE_NAME = "twitch_login_state";
+const OPT_IN_COOKIE_NAME = "twitch_opt_in_challenge";
+const OPT_IN_CHALLENGE_DURATION_SECONDS = 600;
 const MAX_OAUTH_CODE_LENGTH = 2048;
 
 function redirectWithStatus(
@@ -49,6 +52,28 @@ function redirectWithStatus(
   response.cookies.delete(STATE_COOKIE_NAME);
 
   return response;
+}
+
+function createOptInChallenge(
+  twitchId: string,
+  clientSecret: string,
+): string {
+  const expiresAt =
+    Math.floor(Date.now() / 1000) +
+    OPT_IN_CHALLENGE_DURATION_SECONDS;
+
+  const payload = Buffer.from(
+    JSON.stringify({
+      twitchId,
+      expiresAt,
+    }),
+  ).toString("base64url");
+
+  const signature = createHmac("sha256", clientSecret)
+    .update(payload)
+    .digest("base64url");
+
+  return `${payload}.${signature}`;
 }
 
 function isValidState(
@@ -214,17 +239,52 @@ export async function GET(request: NextRequest) {
         SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000,
     );
 
-    await prisma.$transaction(async (transaction) => {
+    const result = await prisma.$transaction(async (transaction) => {
+      // Datensatz bei Bedarf anlegen, aber bestehende Opt-out-Daten
+      // zunächst keinesfalls verändern.
       const user = await transaction.twitchUser.upsert({
         where: {
           twitchId: twitchUser.id!,
         },
-        update: {
+        update: {},
+        create: {
+          twitchId: twitchUser.id!,
           username: twitchUser.login!,
           displayName: twitchUser.display_name!,
         },
-        create: {
-          twitchId: twitchUser.id!,
+        select: {
+          id: true,
+        },
+      });
+
+      // Benutzerzeile sperren, damit parallele Opt-out-Vorgänge
+      // nicht zwischen Prüfung und Sitzungserstellung geraten.
+      const lockedUsers = await transaction.$queryRaw<
+        { id: string; achievementsOptOut: boolean }[]
+      >`
+        SELECT id, "achievementsOptOut"
+        FROM "TwitchUser"
+        WHERE id = ${user.id}
+        FOR UPDATE
+      `;
+
+      const lockedUser = lockedUsers[0];
+
+      if (!lockedUser) {
+        throw new Error("Twitch-Benutzer konnte nicht geladen werden.");
+      }
+
+      if (lockedUser.achievementsOptOut) {
+        return {
+          optedOut: true,
+        };
+      }
+
+      await transaction.twitchUser.update({
+        where: {
+          id: user.id,
+        },
+        data: {
           username: twitchUser.login!,
           displayName: twitchUser.display_name!,
         },
@@ -237,13 +297,46 @@ export async function GET(request: NextRequest) {
           expiresAt,
         },
       });
+
+      return {
+        optedOut: false,
+      };
     });
+
+    if (result.optedOut) {
+      const response = redirectWithStatus(
+        request,
+        "opted_out",
+      );
+
+      response.cookies.set(
+        OPT_IN_COOKIE_NAME,
+        createOptInChallenge(
+          twitchUser.id,
+          clientSecret,
+        ),
+        {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "strict",
+          path: "/",
+          maxAge: OPT_IN_CHALLENGE_DURATION_SECONDS,
+        },
+      );
+
+      response.cookies.delete(SESSION_COOKIE_NAME);
+
+      response.headers.set("Cache-Control", "no-store");
+
+      return response;
+    }
 
     const response = NextResponse.redirect(
       new URL("/?login=success", request.url),
     );
 
     response.cookies.delete(STATE_COOKIE_NAME);
+    response.cookies.delete(OPT_IN_COOKIE_NAME);
 
     response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
       httpOnly: true,
@@ -252,6 +345,8 @@ export async function GET(request: NextRequest) {
       path: "/",
       maxAge: SESSION_DURATION_DAYS * 24 * 60 * 60,
     });
+
+    response.headers.set("Cache-Control", "no-store");
 
     return response;
   } catch (error) {
