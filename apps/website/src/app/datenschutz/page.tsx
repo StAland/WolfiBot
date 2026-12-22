@@ -46,7 +46,7 @@ export default function DatenschutzPage() {
 
           <p className="mt-3">
             <a
-              href="https://rahft.com/en/talents/eiswolfth/"
+              href="https://rahft.com/talents/eiswolfth/#imprint"
               target="_blank"
               rel="noopener noreferrer"
               className="break-all text-primary underline underline-offset-4 hover:opacity-80"
@@ -645,7 +645,7 @@ export default function DatenschutzPage() {
 
           <p className="mt-3">
             <a
-              href="https://rahft.com/en/talents/eiswolfth/"
+              href="https://rahft.com/talents/eiswolfth/#imprint"
               target="_blank"
               rel="noopener noreferrer"
               className="break-all text-primary underline underline-offset-4 hover:opacity-80"
