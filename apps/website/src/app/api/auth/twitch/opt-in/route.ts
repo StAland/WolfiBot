@@ -21,10 +21,7 @@ function isValidChallenge(
   challenge: string | undefined,
   clientSecret: string,
 ): OptInChallenge | null {
-  if (
-    !challenge ||
-    challenge.length > 2048
-  ) {
+  if (!challenge || challenge.length > 2048) {
     return null;
   }
 
@@ -149,6 +146,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await prisma.$transaction(async (transaction) => {
+      // Benutzer anhand der verifizierten Twitch-ID suchen
+      // und die Datenbankzeile gegen parallele Änderungen sperren.
       const users = await transaction.$queryRaw<
         { id: string; achievementsOptOut: boolean }[]
       >`
@@ -164,18 +163,24 @@ export async function POST(request: NextRequest) {
         return false;
       }
 
-      // Opt-out ausschließlich nach ausdrücklicher Bestätigung
-      // durch diesen Endpunkt aufheben.
-      await transaction.twitchUser.update({
+      // Opt-out nur aufheben, wenn der Status weiterhin aktiv ist.
+      const updateResult = await transaction.twitchUser.updateMany({
         where: {
           id: user.id,
+          achievementsOptOut: true,
         },
         data: {
           achievementsOptOut: false,
         },
       });
 
-      // Eine neue Sitzung erstellen.
+      // Ohne genau eine erfolgreiche Statusänderung
+      // darf keine Sitzung erstellt werden.
+      if (updateResult.count !== 1) {
+        return false;
+      }
+
+      // Neue Sitzung innerhalb derselben Transaktion erstellen.
       // Alte Sitzungen und Rollenzuweisungen bleiben gelöscht.
       await transaction.userSession.create({
         data: {
