@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -276,6 +277,8 @@ function getStreamSegmentStyle(
 export default function WeekCalendar({
   streams,
 }: WeekCalendarProps) {
+  const router = useRouter();
+
   const [calendarStreams, setCalendarStreams] = useState(streams);
 
   const [currentWeek, setCurrentWeek] = useState(() =>
@@ -367,7 +370,7 @@ export default function WeekCalendar({
   function handleSuccess() {
     setCreateDate(null);
     setEditStream(null);
-    window.location.reload();
+    router.refresh();
   }
 
   function getDisplayStreams() {
@@ -926,11 +929,13 @@ export default function WeekCalendar({
                         className="absolute left-0 right-0 top-0 z-30 h-2 cursor-ns-resize border-t-2 border-primary bg-primary/20 hover:bg-primary/50"
                       />
                     )}
+
                     <div className="shrink-0 border-b border-border/70 bg-surface/90 px-2 py-1 text-center text-xs font-bold">
                       <span className="block truncate">
                         {stream.title}
                       </span>
                     </div>
+
                     {sortedGames.length > 0 ? (
                       <div className="flex min-h-0 flex-1 flex-col">
                         {sortedGames.map((game, index) => {

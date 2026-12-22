@@ -27,7 +27,6 @@ model TwitchChannel {
 model TwitchUser {
   id                       String    @id @default(cuid())
   twitchId                 String    @unique
-  isAdmin                  Boolean   @default(false)
   username                 String?
   displayName              String?
   profileImageUrl          String?
